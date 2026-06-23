@@ -1,0 +1,11 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+
+.env
+.venv/
+
+output/
+generated_images/
+generated_audio/
+manifests/

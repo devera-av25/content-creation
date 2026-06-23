@@ -1,0 +1,822 @@
+{
+  "schema_version": "5.1",
+  "video": {
+    "topic": "Why We Procrastinate?",
+    "video_format": "youtube_long_form",
+    "aspect_ratio": "16:9",
+    "fps": 30,
+    "target_duration_seconds": 300,
+    "title": "Why We Procrastinate and Why Starting Feels So Hard",
+    "description": "A simple visual explanation of why procrastination happens, why it is not always laziness, and how small first actions can break the avoidance cycle.",
+    "tags": [
+      "procrastination",
+      "psychology",
+      "productivity",
+      "habits",
+      "motivation",
+      "self improvement",
+      "brain",
+      "focus",
+      "behavior"
+    ],
+    "thumbnail_prompt": "One stick figure reaching toward a glowing smartphone while a large unfinished project stack looms behind on a desk, one clear visual conflict, instantly readable, no text, no captions, no logos, no watermarks, no UI"
+  },
+  "image_generation": {
+    "model": "gemini-2.5-flash-image",
+    "reference_image_path": "references/handdrawn_stick_figure_style.png",
+    "reference_image_mime_type": "image/png",
+    "response_modalities": [
+      "IMAGE"
+    ],
+    "image_size": "1K",
+    "person_generation": "ALLOW_ADULT",
+    "negative_prompt": "blurry, low quality, distorted, malformed anatomy, extra limbs, duplicate characters, text, captions, logos, watermarks, UI",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "candidate_count": 1,
+    "system_instruction": "Treat the attached artwork only as a character-style reference, not a scene reference. Do not copy its exact composition, characters, text, logo, objects, background, ground, horizon line, lighting, mood, or environment. Create original simple 2D hand-drawn stick-figure cartoon artwork. Use thick slightly imperfect black ink outlines. Use large round white heads. Use expressive minimalist black-line faces. Default character expression is neutral, relaxed, mildly curious, or gently content. Neutral expression should be preferred when no emotion is specified. Do not generate sad, worried, anxious, lonely, angry, fearful, crying, or exaggerated distressed expressions unless explicitly requested by the beat prompt. Use thin black stick limbs. Use sparse flat props. Use clean high-contrast shapes. Use simple flat colors appropriate to the specific scene described in the beat prompt. Backgrounds, terrain, sky colors, lighting, weather, architecture, vegetation, interior details, and environmental colors must come from the beat prompt. Do not use a default cream background, green ground, grass line, empty field, sunset mood, or reference-image environment unless the beat prompt explicitly requests it. Show one dominant action or emotion per image. Keep the focal subject large and instantly readable. Preserve named character markers across beats when a character appears in more than one beat. Do not include written words, subtitles, logos, watermarks, UI elements, photorealism, realistic anatomy, 3D rendering, CGI, anime, painterly illustration, crowds, detailed architecture, duplicate characters, extra limbs, malformed anatomy, merged bodies, or complex perspective."
+  },
+  "tts_generation": {
+    "provider": "google_cloud_tts",
+    "voice_name": "en-US-Chirp3-HD-Iapetus",
+    "language_code": "en-US",
+    "audio_encoding": "LINEAR16",
+    "tts_style_preset": "calm",
+    "speaking_rate": 0.92,
+    "pitch": -1.0,
+    "volume_gain_db": -1.0,
+    "effects_profile_id": []
+  },
+  "narration_segments": [
+    {
+      "segment_id": "segment_001",
+      "narration": "You know the task matters. You know delaying it will make tomorrow harder. Yet somehow, your hand still moves toward the easiest distraction."
+    },
+    {
+      "segment_id": "segment_002",
+      "narration": "That is what makes procrastination so frustrating. It can happen even when you care about the result and understand the consequences."
+    },
+    {
+      "segment_id": "segment_003",
+      "narration": "The mistake is assuming procrastination is always laziness. In many cases, it is your brain trying to escape an uncomfortable feeling."
+    },
+    {
+      "segment_id": "segment_004",
+      "narration": "A hard task does not only ask for effort. It can bring uncertainty, boredom, pressure, or the fear that your work will not be good enough."
+    },
+    {
+      "segment_id": "segment_005",
+      "narration": "Before you even start, the task can already feel heavy. Your brain notices that discomfort and searches for quick relief."
+    },
+    {
+      "segment_id": "segment_006",
+      "narration": "A phone, a snack, a video, or a smaller easy chore can all offer relief right away. The difficult task is still there, but the bad feeling drops for a moment."
+    },
+    {
+      "segment_id": "segment_007",
+      "narration": "That tiny relief teaches your brain something powerful. Avoiding the task feels rewarding, at least in the short term."
+    },
+    {
+      "segment_id": "segment_008",
+      "narration": "But the task has not disappeared. While you feel better for a while, the deadline moves closer and the work becomes more urgent."
+    },
+    {
+      "segment_id": "segment_009",
+      "narration": "This is where procrastination begins to grow. The longer you avoid the task, the larger it feels inside your mind."
+    },
+    {
+      "segment_id": "segment_010",
+      "narration": "Then anxiety joins the cycle. You avoid the task because it feels bad, and it feels worse because you have avoided it."
+    },
+    {
+      "segment_id": "segment_011",
+      "narration": "Some people procrastinate because they do not know where to begin. A vague task can feel larger than a clear next step."
+    },
+    {
+      "segment_id": "segment_012",
+      "narration": "Some procrastinate because they want the work to be perfect. Starting means risking mistakes, and mistakes feel threatening."
+    },
+    {
+      "segment_id": "segment_013",
+      "narration": "Others delay because the reward is too far away. Your brain is better at valuing comfort now than benefits later."
+    },
+    {
+      "segment_id": "segment_014",
+      "narration": "That is why last-minute pressure can feel strangely useful. When the deadline is close enough, the future cost finally becomes real."
+    },
+    {
+      "segment_id": "segment_015",
+      "narration": "Suddenly energy appears. Focus sharpens. The same task that felt impossible yesterday becomes urgent enough to begin."
+    },
+    {
+      "segment_id": "segment_016",
+      "narration": "But this success can be misleading. Finishing at the last minute can teach your brain that panic is the normal way to start."
+    },
+    {
+      "segment_id": "segment_017",
+      "narration": "Over time, that pattern becomes expensive. It can cost sleep, reduce quality, and make every important task feel heavier than it needs to be."
+    },
+    {
+      "segment_id": "segment_018",
+      "narration": "The way out is not always to wait for motivation. Motivation often arrives after action, not before it."
+    },
+    {
+      "segment_id": "segment_019",
+      "narration": "A tiny first step works because it lowers uncertainty. Opening the file, clearing the desk, or writing one rough sentence changes the task from imaginary to real."
+    },
+    {
+      "segment_id": "segment_020",
+      "narration": "Once the task becomes real, it usually becomes smaller. You stop fighting the whole mountain and start dealing with the next stone."
+    },
+    {
+      "segment_id": "segment_021",
+      "narration": "This does not mean every task becomes easy. It means the hardest part is often crossing the emotional starting line."
+    },
+    {
+      "segment_id": "segment_022",
+      "narration": "You can also design the environment to make starting easier. Put the distraction farther away and place the first action directly in front of you."
+    },
+    {
+      "segment_id": "segment_023",
+      "narration": "The goal is not to become a perfectly disciplined person overnight. The goal is to make the first useful action easier than avoidance."
+    },
+    {
+      "segment_id": "segment_024",
+      "narration": "So procrastination is not just a time problem. It is often a feeling problem. When you learn to start before you feel ready, the cycle begins to break."
+    }
+  ],
+  "visual_beats": [
+    {
+      "beat_id": "beat_001",
+      "segment_id": "segment_001",
+      "prompt": "A wide 16:9 bedroom desk scene with worker_1, a simple stick figure with a large round white head and thin black limbs, sitting near a closed notebook and laptop in a quiet evening room, neutral expression, no text, no extra characters, no duplicate bodies",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_002",
+      "segment_id": "segment_001",
+      "prompt": "A wide 16:9 desk close scene with worker_1 looking at the closed notebook while one hand hovers near it, simple evening bedroom setting with blue-gray wall and wooden desk, no text, no UI, no extra characters",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_003",
+      "segment_id": "segment_001",
+      "prompt": "A wide 16:9 scene with worker_1 turning away from the desk toward a smartphone lying on the bed, the project still visible behind, simple bedroom environment, no cream background, no green grass field, no text",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_004",
+      "segment_id": "segment_001",
+      "prompt": "A wide 16:9 scene with worker_1 holding the smartphone while the unfinished notebook remains open on the desk behind, neutral but tempted expression, simple indoor room, no UI, no logos, no duplicate character",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_005",
+      "segment_id": "segment_002",
+      "prompt": "A wide 16:9 office desk scene with worker_1 sitting upright with work materials ready, showing capability rather than laziness, clean small home office, no text, no extra characters",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_006",
+      "segment_id": "segment_002",
+      "prompt": "A wide 16:9 scene with worker_1 looking between a project folder and a comfortable chair, calm conflicted expression, simple apartment workspace, no written labels, no UI",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_007",
+      "segment_id": "segment_002",
+      "prompt": "A wide 16:9 scene with worker_1 placing a hand on the project folder but not opening it, bright daytime room, no text, no duplicate bodies",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_008",
+      "segment_id": "segment_002",
+      "prompt": "A wide 16:9 scene with the same character stepping away from the work desk even though the desk is organized and ready, simple interior, no cream reference background, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_009",
+      "segment_id": "segment_003",
+      "prompt": "A wide 16:9 scene with worker_1 facing a difficult project board filled with blank shapes only, no readable words, mild discomfort expression, simple study room, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_010",
+      "segment_id": "segment_003",
+      "prompt": "A wide 16:9 scene with worker_1 touching their chest gently while looking at the project, showing internal discomfort without exaggerated distress, neutral indoor lighting, no extra characters",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_011",
+      "segment_id": "segment_003",
+      "prompt": "A wide 16:9 scene with worker_1 taking one step backward from the desk as the project stays in foreground, simple room, no labels, no UI",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_012",
+      "segment_id": "segment_003",
+      "prompt": "A wide 16:9 scene with worker_1 choosing a hallway exit while the work desk remains behind, visible avoidance action, clean apartment interior, no text, no duplicate bodies",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_013",
+      "segment_id": "segment_004",
+      "prompt": "A wide 16:9 scene with worker_1 sitting before a blank page and pencil, uncertain where to begin, simple home office with pale blue wall and wooden floor, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_014",
+      "segment_id": "segment_004",
+      "prompt": "A wide 16:9 scene with worker_1 looking at a messy but simple pile of papers, mild pressure expression, indoor desk setting, no readable marks, no extra characters",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_015",
+      "segment_id": "segment_004",
+      "prompt": "A wide 16:9 scene with worker_1 holding a pencil above the page but not writing, focus on hesitation, no written words, no UI",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_016",
+      "segment_id": "segment_004",
+      "prompt": "A wide 16:9 scene with worker_1 comparing a rough crumpled page beside a clean blank page, fear of imperfection shown through props, no text, no labels",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_017",
+      "segment_id": "segment_005",
+      "prompt": "A wide 16:9 scene with worker_1 seated at the desk while the project folder appears physically large beside them, simple room, mildly uneasy face, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_018",
+      "segment_id": "segment_005",
+      "prompt": "A wide 16:9 scene with worker_1 looking down at the desk as the chair feels too far from the work, simple perspective, no complex background, no duplicate bodies",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_019",
+      "segment_id": "segment_005",
+      "prompt": "A wide 16:9 scene with worker_1 reaching toward a small snack bowl instead of the project folder, indoor kitchen-desk corner, no brand logos, no text",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_020",
+      "segment_id": "segment_005",
+      "prompt": "A wide 16:9 scene with worker_1 walking away from the heavy-looking project folder, quiet room, no cream background, no green field, no extra characters",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_021",
+      "segment_id": "segment_006",
+      "prompt": "A wide 16:9 living room scene with worker_1 sitting on a couch using a smartphone, project folder visible on a distant desk, no UI, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_022",
+      "segment_id": "segment_006",
+      "prompt": "A wide 16:9 kitchen scene with worker_1 opening a cabinet for a snack while a small project folder sits on a nearby table, no labels, no logos",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_023",
+      "segment_id": "segment_006",
+      "prompt": "A wide 16:9 bedroom scene with worker_1 tidying a pillow instead of working, clear simple distraction, no extra characters, no text",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_024",
+      "segment_id": "segment_006",
+      "prompt": "A wide 16:9 scene with worker_1 relaxed for a moment while the project folder remains untouched in the background, gentle expression, simple indoor lighting",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_025",
+      "segment_id": "segment_007",
+      "prompt": "A wide 16:9 scene with worker_1 smiling lightly after avoiding the desk, soft indoor room, the work still visible far behind, no text, no UI",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_026",
+      "segment_id": "segment_007",
+      "prompt": "A wide 16:9 scene with worker_1 sitting comfortably while the project folder is partly hidden behind a chair, simple living room, no extra characters",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_027",
+      "segment_id": "segment_007",
+      "prompt": "A wide 16:9 scene with worker_1 reaching for the phone again after glancing at the task, showing repeated short-term reward, no UI, no logos",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_028",
+      "segment_id": "segment_007",
+      "prompt": "A wide 16:9 scene with worker_1 walking in a small loop from desk to couch, one continuous action implied without duplicate bodies, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_029",
+      "segment_id": "segment_008",
+      "prompt": "A wide 16:9 desk scene with a simple wall calendar made of blank squares beside worker_1, no readable numbers or text, task still unfinished, no UI",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_030",
+      "segment_id": "segment_008",
+      "prompt": "A wide 16:9 scene with worker_1 noticing the project folder after time has passed, room slightly darker evening lighting, no text, no extra characters",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_031",
+      "segment_id": "segment_008",
+      "prompt": "A wide 16:9 scene with worker_1 placing more papers onto the same project pile, clear growing work, no readable marks, no duplicate body",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_032",
+      "segment_id": "segment_008",
+      "prompt": "A wide 16:9 scene with worker_1 standing between a shrinking free-time space and a larger project pile, literal indoor composition, no labels or words",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_033",
+      "segment_id": "segment_009",
+      "prompt": "A wide 16:9 scene with the project pile now much taller than worker_1 at the desk, mildly overwhelmed expression, simple office room, no text",
+      "minimum_duration_frames": 36,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_034",
+      "segment_id": "segment_009",
+      "prompt": "A wide 16:9 low-angle view of worker_1 looking up at a towering stack of papers, no readable writing, no extra characters, no complex perspective",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_035",
+      "segment_id": "segment_009",
+      "prompt": "A wide 16:9 scene with worker_1 trying to lift one paper from the huge stack, visible effort, simple room, no labels, no UI",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_036",
+      "segment_id": "segment_009",
+      "prompt": "A wide 16:9 scene with the same character backing away from the now giant-looking task, clean indoor setting, no duplicate bodies, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_037",
+      "segment_id": "segment_010",
+      "prompt": "A wide 16:9 scene with worker_1 avoiding the desk while a small gray cloud above the desk grows slightly, mild anxiety only, no text, no extra characters",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_038",
+      "segment_id": "segment_010",
+      "prompt": "A wide 16:9 scene with worker_1 on the couch glancing back at the desk, gray cloud larger over the project, simple living room, no UI",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_039",
+      "segment_id": "segment_010",
+      "prompt": "A wide 16:9 scene with worker_1 halfway between couch and desk, unsure, gray cloud now between them, no labels, no duplicate bodies",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_040",
+      "segment_id": "segment_010",
+      "prompt": "A wide 16:9 scene with the same character returning to the couch as the cloud follows the task, clear avoidance cycle, no text, no extra characters",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_041",
+      "segment_id": "segment_011",
+      "prompt": "A wide 16:9 scene with worker_1 looking at a large vague pile of materials, uncertain expression, simple desk setting, no text or readable marks",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_042",
+      "segment_id": "segment_011",
+      "prompt": "A wide 16:9 overhead-like simple desk view with a closed laptop, blank notebook, and pencil scattered, worker_1 unsure which item to touch first, no UI, no text",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_043",
+      "segment_id": "segment_011",
+      "prompt": "A wide 16:9 scene with worker_1 selecting just one pencil from the messy desk, first clear next step, no words, no extra characters",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_044",
+      "segment_id": "segment_011",
+      "prompt": "A wide 16:9 scene with worker_1 placing the pencil beside one blank page while other clutter is pushed aside, clearer workspace, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_045",
+      "segment_id": "segment_012",
+      "prompt": "A wide 16:9 scene with worker_1 carefully erasing and redrawing on a page, perfectionist behavior, simple desk, no readable marks, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_046",
+      "segment_id": "segment_012",
+      "prompt": "A wide 16:9 scene with worker_1 holding a finished page but hesitating to place it in a tray, fear of mistakes shown through posture, no labels, no UI",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_047",
+      "segment_id": "segment_012",
+      "prompt": "A wide 16:9 scene with worker_1 comparing a clean finished page to a crumpled rough page, no readable writing, no extra characters",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_048",
+      "segment_id": "segment_012",
+      "prompt": "A wide 16:9 scene with worker_1 frozen at the desk while the blank page remains perfectly untouched, simple office, no text",
+      "minimum_duration_frames": 36,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_049",
+      "segment_id": "segment_013",
+      "prompt": "A wide 16:9 scene with the same character choosing a cozy blanket and phone while a distant project sits on the desk, comfort now shown physically, no UI, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_050",
+      "segment_id": "segment_013",
+      "prompt": "A wide 16:9 scene with the same character ignoring a far-away finished-project tray while enjoying a small snack, simple room, no logos",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_051",
+      "segment_id": "segment_013",
+      "prompt": "A wide 16:9 scene with worker_1 reaching toward immediate comfort object while the work benefit is represented only by a tidy closed folder far away, no labels",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_052",
+      "segment_id": "segment_013",
+      "prompt": "A wide 16:9 scene with worker_1 closer to the couch than to the desk, clear distance contrast, no text, no extra characters",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_053",
+      "segment_id": "segment_014",
+      "prompt": "A wide 16:9 scene with a large simple analog clock without numbers behind worker_1 at the desk, no text, no UI, project in foreground",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_054",
+      "segment_id": "segment_014",
+      "prompt": "A wide 16:9 scene with worker_1 suddenly noticing the clock while the unfinished papers sit directly in front, alert expression, no text",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_055",
+      "segment_id": "segment_014",
+      "prompt": "A wide 16:9 scene with worker_1 pushing the phone away from the desk as deadline pressure becomes visible through the clock, no UI, no logos",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_056",
+      "segment_id": "segment_014",
+      "prompt": "A wide 16:9 scene with the same character sitting upright and opening the project folder as the clock looms behind, no text, no duplicate bodies",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_057",
+      "segment_id": "segment_015",
+      "prompt": "A wide 16:9 scene with worker_1 rapidly arranging papers on the desk, focused expression, clean indoor night setting, no readable writing",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_058",
+      "segment_id": "segment_015",
+      "prompt": "A wide 16:9 close desk view with worker_1 writing on a blank-looking page, no readable words, no text, no UI",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_059",
+      "segment_id": "segment_015",
+      "prompt": "A wide 16:9 scene with worker_1 leaning forward with strong focus while phone sits far away, no logos, no duplicate bodies",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_060",
+      "segment_id": "segment_015",
+      "prompt": "A wide 16:9 scene with worker_1 placing a completed stack beside the open project folder, clear progress, no readable words",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_061",
+      "segment_id": "segment_016",
+      "prompt": "A wide 16:9 scene with worker_1 finishing the project at night and looking relieved but tired, simple desk lamp, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_062",
+      "segment_id": "segment_016",
+      "prompt": "A wide 16:9 scene with worker_1 remembering the last-minute rush as a repeated pattern shown by three blank clocks on wall, no numbers, no words",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_063",
+      "segment_id": "segment_016",
+      "prompt": "A wide 16:9 scene with worker_1 again waiting beside a new unopened project folder, showing cycle restarting, no text, no duplicate bodies",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_064",
+      "segment_id": "segment_016",
+      "prompt": "A wide 16:9 scene with worker_1 only beginning once the large clock returns behind the desk, no labels, no UI",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_065",
+      "segment_id": "segment_017",
+      "prompt": "A wide 16:9 night bedroom scene with worker_1 sitting tired at a desk under a small lamp, completed papers nearby, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_066",
+      "segment_id": "segment_017",
+      "prompt": "A wide 16:9 morning kitchen scene with worker_1 sleepy beside breakfast and the completed folder, gentle tired expression, no extra characters",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_067",
+      "segment_id": "segment_017",
+      "prompt": "A wide 16:9 desk scene with rushed papers slightly messy beside a neater empty tray, no readable marks, no labels",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_068",
+      "segment_id": "segment_017",
+      "prompt": "A wide 16:9 scene with worker_1 looking at a new task with heavier posture because of repeated stress, simple office, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_069",
+      "segment_id": "segment_018",
+      "prompt": "A wide 16:9 scene with worker_1 waiting beside the desk for motivation, chair empty, project ready, neutral expression, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_070",
+      "segment_id": "segment_018",
+      "prompt": "A wide 16:9 scene with worker_1 taking a small action despite not looking fully ready, opening the notebook, no readable writing",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_071",
+      "segment_id": "segment_018",
+      "prompt": "A wide 16:9 scene with worker_1 sitting down and beginning while expression becomes calmer, simple daylight room, no UI",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_072",
+      "segment_id": "segment_018",
+      "prompt": "A wide 16:9 scene with worker_1 gaining slight energy after the first action, project open and manageable, no text, no extra characters",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_073",
+      "segment_id": "segment_019",
+      "prompt": "A wide 16:9 scene with worker_1 clearing only one small space on the desk, simple first step, no labels, no UI",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_074",
+      "segment_id": "segment_019",
+      "prompt": "A wide 16:9 scene with worker_1 opening a laptop to a blank screen with no UI or text, project folder nearby, no logos",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_075",
+      "segment_id": "segment_019",
+      "prompt": "A wide 16:9 scene with worker_1 writing one simple first line represented by a non-readable short mark, no captions",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_076",
+      "segment_id": "segment_019",
+      "prompt": "A wide 16:9 scene with worker_1 placing the first completed page beside the folder, calm expression, no readable marks",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_077",
+      "segment_id": "segment_020",
+      "prompt": "A wide 16:9 scene with the huge paper mountain now separated into several small neat piles around worker_1, no labels, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_078",
+      "segment_id": "segment_020",
+      "prompt": "A wide 16:9 scene with worker_1 carrying one small paper pile instead of facing the whole stack, simple room, no duplicate bodies",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_079",
+      "segment_id": "segment_020",
+      "prompt": "A wide 16:9 scene with worker_1 completing one small section while remaining piles look manageable, no written words",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_080",
+      "segment_id": "segment_020",
+      "prompt": "A wide 16:9 scene with worker_1 sitting calmly beside smaller organized piles, visible progress, no text, no extra characters",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_081",
+      "segment_id": "segment_021",
+      "prompt": "A wide 16:9 scene with worker_1 standing at a simple starting line made of a plain strip on the floor, task desk ahead, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_082",
+      "segment_id": "segment_021",
+      "prompt": "A wide 16:9 scene with worker_1 lifting one foot across the starting line toward the desk, calm determined expression, no labels",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_083",
+      "segment_id": "segment_021",
+      "prompt": "A wide 16:9 scene with worker_1 now seated at the desk after crossing the line, project open, no UI, no text",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_084",
+      "segment_id": "segment_021",
+      "prompt": "A wide 16:9 scene with worker_1 working steadily while the starting line remains behind, no extra characters, no duplicate bodies",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_085",
+      "segment_id": "segment_022",
+      "prompt": "A wide 16:9 scene with worker_1 placing the smartphone inside a drawer away from the desk, no UI, no logos, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_086",
+      "segment_id": "segment_022",
+      "prompt": "A wide 16:9 scene with worker_1 setting a notebook and pencil directly in the center of a clean desk, simple daylight room, no readable writing",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_087",
+      "segment_id": "segment_022",
+      "prompt": "A wide 16:9 scene with worker_1 sitting down where the first action is already prepared, calm expression, no extra characters",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_088",
+      "segment_id": "segment_022",
+      "prompt": "A wide 16:9 scene with the desk arranged simply with open notebook, pencil, water cup, no phone visible, worker_1 ready to begin, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_089",
+      "segment_id": "segment_023",
+      "prompt": "A wide 16:9 scene with worker_1 taking one small useful action rather than trying to transform overnight, simple room, no labels",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_090",
+      "segment_id": "segment_023",
+      "prompt": "A wide 16:9 scene with worker_1 moving one paper from unfinished pile to finished pile, visible tiny progress, no readable marks",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_091",
+      "segment_id": "segment_023",
+      "prompt": "A wide 16:9 scene with worker_1 repeating another small action calmly, project becoming less messy, no text, no duplicate bodies",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_092",
+      "segment_id": "segment_023",
+      "prompt": "A wide 16:9 scene with worker_1 choosing the desk more easily than the couch because the desk is prepared, no UI, no logos",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_093",
+      "segment_id": "segment_024",
+      "prompt": "A wide 16:9 scene with worker_1 looking at both the task and the avoided comfort object, understanding the choice, simple room, no text",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_094",
+      "segment_id": "segment_024",
+      "prompt": "A wide 16:9 scene with worker_1 starting before feeling fully ready, calm focused expression, clean desk, no readable marks",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_095",
+      "segment_id": "segment_024",
+      "prompt": "A wide 16:9 scene with the earlier large project now reduced to a normal-sized folder in front of worker_1, no labels, no UI",
+      "minimum_duration_frames": 36,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_096",
+      "segment_id": "segment_024",
+      "prompt": "A wide 16:9 final hopeful scene with worker_1 walking forward from the desk with completed folder in hand, bright simple room, no text, no extra characters",
+      "minimum_duration_frames": 36,
+      "timing_weight": 3
+    }
+  ]
+}

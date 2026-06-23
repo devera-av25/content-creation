@@ -1,0 +1,428 @@
+from __future__ import annotations
+
+import argparse
+import sys
+import uuid
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from .audio import generate_google_cloud_tts_segment, generate_one_segment
+from .images import (
+    build_jsonl_lines,
+    download_and_extract,
+    ensure_reference_uploaded,
+    generate_one_image,
+    get_config,
+    poll_job,
+    select_visual_beats,
+    submit_batch_job,
+    upload_file_to_gcs,
+)
+from .io import load_json, resolve_reference_path, save_json
+from .manifest import load_assets_manifest, set_audio_asset, set_image_asset
+from .paths import default_render_output_for_timeline, paths_for_plan_from_cwd
+from .plans import load_plan
+from .render import render_video
+from .timeline import resolve_timeline
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="storybeat",
+        description="Run the local Storybeat content pipeline.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    images = subparsers.add_parser("vertex-images", help="Generate images with Vertex AI online generation.")
+    images.add_argument("--plan", type=Path, required=True)
+    images.add_argument("--output-root", type=Path, default=None)
+    images.add_argument("--output-dir", type=Path, default=None)
+    images.add_argument("--assets-manifest", type=Path, default=None)
+    images.add_argument("--generate-thumbnail", action="store_true")
+    images.add_argument("--beat-id", type=str, default=None)
+    images.add_argument("--thumbnail-only", action="store_true")
+    images.add_argument("--overwrite", action="store_true")
+
+    batch = subparsers.add_parser("batch-images", help="Generate images with Vertex AI batch prediction.")
+    batch.add_argument("--plan", type=Path, required=True)
+    batch.add_argument("--output-root", type=Path, default=None)
+    batch.add_argument("--output-dir", type=Path, default=None)
+    batch.add_argument("--assets-manifest", type=Path, default=None)
+    batch.add_argument("--generate-thumbnail", action="store_true")
+    batch.add_argument("--no-poll", action="store_true")
+    batch.add_argument("--extract-only", type=str, default=None, metavar="JOB_NAME")
+    batch.add_argument("--beat-file", type=Path, default=None)
+
+    audio = subparsers.add_parser("audio", help="Generate narration audio with the configured TTS provider.")
+    audio.add_argument("--plan", type=Path, required=True)
+    audio.add_argument("--output-root", type=Path, default=None)
+    audio.add_argument("--output-dir", type=Path, default=None)
+    audio.add_argument("--assets-manifest", type=Path, default=None)
+    audio.add_argument("--overwrite", action="store_true")
+
+    timeline = subparsers.add_parser("timeline", help="Resolve the frame-accurate timeline.")
+    timeline.add_argument("--plan", type=Path, required=True)
+    timeline.add_argument("--output-root", type=Path, default=None)
+    timeline.add_argument("--assets-manifest", type=Path, default=None)
+    timeline.add_argument("--output", type=Path, default=None)
+
+    render = subparsers.add_parser("render", help="Render an MP4 from a resolved timeline.")
+    render.add_argument("--timeline", type=Path, required=True)
+    render.add_argument("--output", type=Path, default=None)
+    render.add_argument("--keep-temp", action="store_true")
+
+    run = subparsers.add_parser("run", help="Run images, audio, timeline, and optional render.")
+    run.add_argument("--plan", type=Path, required=True)
+    run.add_argument("--output-root", type=Path, default=None)
+    run.add_argument("--images-dir", type=Path, default=None)
+    run.add_argument("--audio-dir", type=Path, default=None)
+    run.add_argument("--assets-manifest", type=Path, default=None)
+    run.add_argument("--timeline-output", type=Path, default=None)
+    run.add_argument("--video-output", type=Path, default=None)
+    run.add_argument("--generate-thumbnail", action="store_true")
+    run.add_argument(
+        "--image-mode",
+        choices=("batch", "vertex"),
+        default="batch",
+        help="Choose batch prediction or online Vertex generation for the image step.",
+    )
+    run.add_argument("--overwrite", action="store_true")
+
+    return parser
+
+
+def _defaults_for_args(args: argparse.Namespace):
+    return paths_for_plan_from_cwd(args.plan, output_root=args.output_root)
+
+
+def _defaulted_images_dir(args: argparse.Namespace) -> Path:
+    return args.output_dir or _defaults_for_args(args).images_dir
+
+
+def _defaulted_audio_dir(args: argparse.Namespace) -> Path:
+    return args.output_dir or _defaults_for_args(args).audio_dir
+
+
+def _defaulted_assets_manifest(args: argparse.Namespace) -> Path:
+    return args.assets_manifest or _defaults_for_args(args).assets_manifest
+
+
+def _defaulted_beat_file(args: argparse.Namespace) -> Path:
+    return args.beat_file or (_defaults_for_args(args).run_dir / "beats.txt")
+
+
+def _defaulted_timeline_output(args: argparse.Namespace) -> Path:
+    return args.output or _defaults_for_args(args).timeline
+
+
+def create_google_cloud_tts_client():
+    try:
+        from google.cloud import texttospeech_v1
+    except ImportError as exc:
+        raise SystemExit(
+            "Google Cloud TTS requires google-cloud-texttospeech. "
+            "Install dependencies with: .venv/bin/pip install -r requirements.txt"
+        ) from exc
+    return texttospeech_v1.TextToSpeechClient()
+
+
+def run_vertex_images(args: argparse.Namespace) -> int:
+    load_dotenv()
+    from google import genai
+    from google.genai import types
+
+    if args.thumbnail_only and args.beat_id:
+        raise SystemExit("--thumbnail-only cannot be combined with --beat-id.")
+
+    plan = load_plan(args.plan)
+    image_generation = plan["image_generation"]
+    output_dir = _defaulted_images_dir(args)
+    assets_manifest = _defaulted_assets_manifest(args)
+    manifest = load_assets_manifest(assets_manifest)
+    reference_path = resolve_reference_path(args.plan, image_generation["reference_image_path"])
+    reference_part = types.Part.from_bytes(
+        mime_type=image_generation["reference_image_mime_type"],
+        data=reference_path.read_bytes(),
+    )
+    cfg = get_config()
+    client = genai.Client(
+        vertexai=True,
+        project=cfg["project_id"],
+        location=cfg["region"],
+    )
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    if not args.thumbnail_only:
+        for beat in select_visual_beats(plan, args.beat_id):
+            beat_id = beat["beat_id"]
+            existing = next(
+                (item for item in manifest["image_assets"] if item["beat_id"] == beat_id),
+                None,
+            )
+            if existing and Path(existing["file_path"]).is_file() and not args.overwrite:
+                print(f"Skipping existing image: {existing['file_path']}")
+                continue
+            output_path = generate_one_image(
+                client,
+                plan=plan,
+                reference_part=reference_part,
+                prompt=beat["prompt"],
+                output_base=output_dir / beat_id,
+            )
+            set_image_asset(manifest, beat_id, str(output_path))
+
+    if (args.generate_thumbnail or args.thumbnail_only) and plan["video"].get("thumbnail_prompt"):
+        existing_thumbnail = manifest.get("thumbnail_asset") or {}
+        existing_thumbnail_path = existing_thumbnail.get("file_path")
+        if existing_thumbnail_path and Path(existing_thumbnail_path).is_file() and not args.overwrite:
+            print(f"Skipping existing thumbnail: {existing_thumbnail_path}")
+        else:
+            thumbnail_path = generate_one_image(
+                client,
+                plan=plan,
+                reference_part=reference_part,
+                prompt=plan["video"]["thumbnail_prompt"],
+                output_base=output_dir / "thumbnail",
+            )
+            manifest["thumbnail_asset"] = {"file_path": str(thumbnail_path)}
+    elif args.thumbnail_only:
+        raise SystemExit("Plan does not contain video.thumbnail_prompt.")
+
+    save_json(assets_manifest, manifest)
+    print(f"Updated assets manifest: {assets_manifest}")
+    return 0
+
+
+def run_batch_images(args: argparse.Namespace) -> int:
+    load_dotenv()
+    cfg = get_config()
+    plan = load_plan(args.plan)
+    output_dir = _defaulted_images_dir(args)
+    assets_manifest = _defaulted_assets_manifest(args)
+    manifest = load_assets_manifest(assets_manifest)
+    from . import images as image_module
+
+    image_module._lazy_imports()
+    aiplatform = image_module._aiplatform
+    storage = image_module._storage
+    aiplatform.init(project=cfg["project_id"], location=cfg["region"])
+    client = storage.Client(project=cfg["project_id"])
+    bucket = client.bucket(cfg["bucket_name"])
+    beat_file = args.beat_file
+    if beat_file is None:
+        candidate = _defaults_for_args(args).run_dir / "beats.txt"
+        if candidate.is_file():
+            beat_file = candidate
+
+    if args.extract_only:
+        print(f"Fetching existing job: {args.extract_only}")
+        from google.cloud.aiplatform import BatchPredictionJob as BPJ
+
+        job = aiplatform.BatchPredictionJob(args.extract_only)
+        fresh = BPJ(args.extract_only)
+        state = fresh.state
+        if state not in ("JOB_STATE_SUCCEEDED", "JOB_STATE_PARTIALLY_SUCCEEDED"):
+            print(f"Warning: Job state is {state}, not 'SUCCEEDED'. Attempting extraction anyway.")
+        if hasattr(fresh, "_gca_resource"):
+            job._gca_resource = fresh._gca_resource
+        beat_ids, _ = build_jsonl_lines(
+            plan,
+            "gs://placeholder/reference.png",
+            args.generate_thumbnail,
+            beat_file=beat_file,
+        )
+        download_and_extract(bucket, job, output_dir, plan, manifest, args.generate_thumbnail, beat_ids)
+        save_json(assets_manifest, manifest)
+        print(f"Updated assets manifest: {assets_manifest}")
+        return 0
+
+    image_cfg = plan["image_generation"]
+    reference_path = resolve_reference_path(args.plan, image_cfg["reference_image_path"])
+    reference_uri = ensure_reference_uploaded(bucket, reference_path, cfg["reference_prefix"])
+    beat_ids, jsonl_lines = build_jsonl_lines(
+        plan,
+        reference_uri,
+        args.generate_thumbnail,
+        beat_file=beat_file,
+    )
+    print(f"Built {len(jsonl_lines)} JSONL entries")
+
+    jsonl_filename = f"batch_{Path(args.plan).stem}_{uuid.uuid4().hex[:8]}.jsonl"
+    local_jsonl = Path(f"/tmp/{jsonl_filename}")
+    local_jsonl.write_text("\n".join(jsonl_lines) + "\n", encoding="utf-8")
+    jsonl_uri = upload_file_to_gcs(bucket, local_jsonl, f"{cfg['jsonl_prefix']}/{jsonl_filename}")
+    print(f"Uploaded JSONL to {jsonl_uri}")
+    local_jsonl.unlink(missing_ok=True)
+
+    job = submit_batch_job(cfg, jsonl_uri)
+    if args.no_poll:
+        print(
+            f"\nJob submitted. To check status later, run:\n"
+            f"  gcloud ai batch-prediction-jobs describe {job.resource_name} --region={cfg['region']}\n"
+            f"\nTo extract results after completion, run:\n"
+            f"  python -m storybeat batch-images --plan {args.plan} --output-dir {output_dir} "
+            f"--assets-manifest {assets_manifest} "
+            f"{'--generate-thumbnail ' if args.generate_thumbnail else ''}"
+            f"--extract-only {job.resource_name}"
+        )
+        if beat_file is not None:
+            print(f"Beat file: {beat_file}")
+        print(f"Job resource name: {job.resource_name}")
+        return 0
+
+    poll_job(job, cfg["poll_interval"], cfg["timeout_hours"])
+    download_and_extract(bucket, job, output_dir, plan, manifest, args.generate_thumbnail, beat_ids)
+    save_json(assets_manifest, manifest)
+    print(f"Updated assets manifest: {assets_manifest}")
+    return 0
+
+
+def run_audio(args: argparse.Namespace) -> int:
+    load_dotenv()
+
+    plan = load_plan(args.plan)
+    tts_config = plan["tts_generation"]
+    output_dir = _defaulted_audio_dir(args)
+    assets_manifest = _defaulted_assets_manifest(args)
+    manifest = load_assets_manifest(assets_manifest)
+    provider = str(tts_config.get("provider", "gemini_tts")).lower()
+    if provider == "google_cloud_tts":
+        client = create_google_cloud_tts_client()
+    else:
+        from google import genai
+
+        cfg = get_config()
+        client = genai.Client(
+            vertexai=True,
+            project=cfg["project_id"],
+            location=cfg["region"],
+        )
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    for segment in plan["narration_segments"]:
+        segment_id = segment["segment_id"]
+        output_path = output_dir / f"{segment_id}.wav"
+        existing = next(
+            (item for item in manifest["audio_assets"] if item["segment_id"] == segment_id),
+            None,
+        )
+        if existing and Path(existing["file_path"]).is_file() and not args.overwrite:
+            print(f"Skipping existing audio: {existing['file_path']}")
+            continue
+        if provider == "google_cloud_tts":
+            sample_rate_hz, channels, duration_samples = generate_google_cloud_tts_segment(
+                client,
+                tts_config=tts_config,
+                segment=segment,
+                output_path=output_path,
+            )
+        else:
+            sample_rate_hz, channels, duration_samples = generate_one_segment(
+                client,
+                tts_config=tts_config,
+                narration=segment["narration"],
+                output_path=output_path,
+            )
+        set_audio_asset(
+            manifest,
+            segment_id=segment_id,
+            file_path=str(output_path),
+            sample_rate_hz=sample_rate_hz,
+            channels=channels,
+            duration_samples=duration_samples,
+        )
+        print(f"Saved: {output_path}")
+
+    save_json(assets_manifest, manifest)
+    print(f"Updated assets manifest: {assets_manifest}")
+    return 0
+
+
+def run_timeline(args: argparse.Namespace) -> int:
+    plan = load_plan(args.plan)
+    assets_manifest = _defaulted_assets_manifest(args)
+    output = _defaulted_timeline_output(args)
+    assets = load_json(assets_manifest)
+    timeline = resolve_timeline(plan, assets)
+    save_json(output, timeline)
+    print(f"Resolved timeline saved: {output}")
+    print(f"Total frames: {timeline['video']['total_frames']} at {timeline['video']['fps']} fps")
+    return 0
+
+
+def run_render(args: argparse.Namespace) -> int:
+    timeline = load_json(args.timeline)
+    output = args.output or default_render_output_for_timeline(args.timeline)
+    render_video(timeline, args.timeline, output, keep_temp=args.keep_temp)
+    return 0
+
+
+def run_pipeline(args: argparse.Namespace) -> int:
+    defaults = paths_for_plan_from_cwd(args.plan, output_root=args.output_root)
+    image_args = argparse.Namespace(
+        plan=args.plan,
+        output_root=args.output_root,
+        output_dir=args.images_dir or defaults.images_dir,
+        assets_manifest=args.assets_manifest or defaults.assets_manifest,
+        generate_thumbnail=args.generate_thumbnail,
+        beat_id=None,
+        thumbnail_only=False,
+        overwrite=args.overwrite,
+    )
+    audio_args = argparse.Namespace(
+        plan=args.plan,
+        output_root=args.output_root,
+        output_dir=args.audio_dir or defaults.audio_dir,
+        assets_manifest=args.assets_manifest or defaults.assets_manifest,
+        overwrite=args.overwrite,
+    )
+    timeline_args = argparse.Namespace(
+        plan=args.plan,
+        output_root=args.output_root,
+        assets_manifest=args.assets_manifest or defaults.assets_manifest,
+        output=args.timeline_output or defaults.timeline,
+    )
+    if args.image_mode == "vertex":
+        run_vertex_images(image_args)
+    else:
+        run_batch_images(
+            argparse.Namespace(
+                plan=args.plan,
+                output_root=args.output_root,
+                output_dir=args.images_dir or defaults.images_dir,
+                assets_manifest=args.assets_manifest or defaults.assets_manifest,
+                generate_thumbnail=args.generate_thumbnail,
+                beat_file=None,
+                no_poll=False,
+                extract_only=None,
+            )
+        )
+    run_audio(audio_args)
+    run_timeline(timeline_args)
+    if args.video_output:
+        render_args = argparse.Namespace(
+            timeline=args.timeline_output or defaults.timeline,
+            output=args.video_output,
+            keep_temp=False,
+        )
+        run_render(render_args)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    handlers = {
+        "vertex-images": run_vertex_images,
+        "batch-images": run_batch_images,
+        "audio": run_audio,
+        "timeline": run_timeline,
+        "render": run_render,
+        "run": run_pipeline,
+    }
+    return handlers[args.command](args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

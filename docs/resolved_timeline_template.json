@@ -1,0 +1,22 @@
+{
+  "schema_version": "5.0",
+  "video": {
+    "title": "",
+    "aspect_ratio": "16:9",
+    "fps": 30,
+    "width": 1920,
+    "height": 1080,
+    "total_frames": 0
+  },
+  "render": {
+    "image_fit_mode": "cover",
+    "transition": "cut",
+    "video_codec": "libx264",
+    "audio_codec": "aac",
+    "crf": 18,
+    "preset": "medium",
+    "timing_fallback_used": false
+  },
+  "audio_track": [],
+  "visual_track": []
+}

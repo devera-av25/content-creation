@@ -1,0 +1,88 @@
+{
+  "schema_version": "5.0",
+  "artifact_layers": {
+    "1_production_plan": {
+      "file_role": "Creative source of truth. Generated before assets exist.",
+      "required_top_level_keys": [
+        "schema_version",
+        "video",
+        "image_generation",
+        "tts_generation",
+        "narration_segments",
+        "visual_beats"
+      ],
+      "narration_segment_fields": [
+        "segment_id",
+        "narration"
+      ],
+      "visual_beat_fields": [
+        "beat_id",
+        "segment_id",
+        "prompt",
+        "minimum_duration_frames",
+        "timing_weight"
+      ]
+    },
+    "2_generated_assets": {
+      "file_role": "Inventory of preserved raw files created by image and TTS generators.",
+      "required_top_level_keys": [
+        "schema_version",
+        "image_assets",
+        "audio_assets",
+        "thumbnail_asset"
+      ],
+      "image_asset_fields": [
+        "beat_id",
+        "file_path"
+      ],
+      "audio_asset_fields": [
+        "segment_id",
+        "file_path",
+        "sample_rate_hz",
+        "channels",
+        "duration_samples"
+      ],
+      "thumbnail_asset_fields": [
+        "file_path"
+      ]
+    },
+    "3_resolved_timeline": {
+      "file_role": "Frame-accurate dynamic merge plan based on real generated audio durations.",
+      "required_top_level_keys": [
+        "schema_version",
+        "video",
+        "render",
+        "audio_track",
+        "visual_track"
+      ],
+      "audio_track_fields": [
+        "segment_id",
+        "file_path",
+        "start_frame",
+        "duration_frames"
+      ],
+      "visual_track_fields": [
+        "beat_id",
+        "file_path",
+        "start_frame",
+        "duration_frames"
+      ]
+    },
+    "4_render_output": {
+      "file_role": "Manifest created after the optional automatic render. Raw images and raw WAV files remain preserved.",
+      "required_top_level_keys": [
+        "schema_version",
+        "source_timeline_path",
+        "final_video_path",
+        "combined_narration_path",
+        "fps",
+        "total_frames"
+      ]
+    }
+  },
+  "dynamic_timing_algorithm": {
+    "audio_duration_frames": "round(duration_samples * video_fps / sample_rate_hz)",
+    "allocation_rule": "Each beat receives its minimum_duration_frames first. Remaining frames are allocated within each narration segment in proportion to timing_weight, using a largest-remainder method so the result stays integer-only. The resolver also enforces a maximum beat hold of 3 seconds at the current fps.",
+    "failure_rule": "Fail clearly when an audio segment is shorter than the sum of its child beats' minimum_duration_frames or when the segment cannot fit within the 3-second maximum beat hold. Revise the narration, add beats, or lower the relevant minimum frame values."
+  }
+}

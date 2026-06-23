@@ -1,0 +1,1215 @@
+{
+  "schema_version": "5.1",
+  "video": {
+    "topic": "Why We Procrastinate?",
+    "video_format": "youtube_long_form",
+    "aspect_ratio": "16:9",
+    "fps": 30,
+    "target_duration_seconds": 360,
+    "title": "Why We Procrastinate: The Hidden Loop That Makes Starting So Hard",
+    "description": "A practical, visual explanation of why procrastination happens, why it grows over time, and how to make starting a difficult task feel easier.",
+    "tags": [
+      "procrastination",
+      "productivity",
+      "psychology",
+      "self improvement",
+      "focus",
+      "habits",
+      "motivation",
+      "time management"
+    ],
+    "thumbnail_prompt": "Wide 16:9 simple 2D hand-drawn stick-figure cartoon. One primary subject: a large round-headed stick figure at a desk, hand stretched toward a face-down phone while an oversized blank unfinished document looms behind the laptop. Clear conflict between immediate distraction and avoided work. Sparse room, high contrast, no text, no captions, no logos, no watermarks, no UI, no extra characters."
+  },
+  "image_generation": {
+    "model": "gemini-2.5-flash-image",
+    "reference_image_path": "references/handdrawn_stick_figure_style.png",
+    "reference_image_mime_type": "image/png",
+    "response_modalities": [
+      "IMAGE"
+    ],
+    "image_size": "1K",
+    "person_generation": "ALLOW_ADULT",
+    "negative_prompt": "blurry, low quality, distorted, malformed anatomy, extra limbs, duplicate characters, text, captions, logos, watermarks, UI",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "candidate_count": 1,
+    "system_instruction": "Treat the attached artwork only as a character-style reference, not a scene reference. Do not copy its exact composition, characters, text, logo, objects, background, ground, horizon line, lighting, mood, or environment. Create original simple 2D hand-drawn stick-figure cartoon artwork using thick slightly imperfect black ink outlines, large round white heads, expressive minimalist black-line faces, thin black stick limbs, sparse flat props, clean high-contrast shapes, and simple flat colors appropriate to each prompt. Default expression is neutral, relaxed, mildly curious, or gently content unless the beat asks for another emotion. Use the environment, terrain, sky colors, lighting, weather, architecture, vegetation, interior details, and framing specified by each beat prompt; never default to a cream background, green ground, grass line, empty field, or sunset mood from the reference image. Show one dominant action or emotion per image and keep the focal subject large and instantly readable. Preserve the same main-character appearance across beats: one simple stick figure with a large round white head and thin black limbs. Do not include written words, subtitles, captions, labels, logos, watermarks, UI elements, photorealism, realistic anatomy, 3D render, CGI, anime, painterly illustration, crowds, detailed architecture, duplicate characters, extra limbs, malformed anatomy, merged bodies, or complex perspective. Do not place multiple alternative visual targets into one image."
+  },
+  "tts_generation": {
+    "provider": "google_cloud_tts",
+    "voice_name": "en-US-Chirp3-HD-Iapetus",
+    "language_code": "en-US",
+    "audio_encoding": "LINEAR16",
+    "tts_style_preset": "calm",
+    "speaking_rate": 0.92,
+    "pitch": -1.0,
+    "volume_gain_db": -1.0,
+    "effects_profile_id": []
+  },
+  "narration_segments": [
+    {
+      "segment_id": "segment_001",
+      "narration": "You know the task matters. You may even want the result. But when it is time to begin, your hand reaches for anything easier."
+    },
+    {
+      "segment_id": "segment_002",
+      "narration": "That gap does not always mean you are lazy. Procrastination is often a quick way to move away from an uncomfortable feeling."
+    },
+    {
+      "segment_id": "segment_003",
+      "narration": "A difficult task can bring uncertainty, boredom, pressure, or the fear of doing it badly. Your brain notices the discomfort before it notices the long-term reward."
+    },
+    {
+      "segment_id": "segment_004",
+      "narration": "Then an easier option appears: a phone, a snack, a small chore, or one more video. It gives relief immediately, which makes choosing it feel smart for a moment."
+    },
+    {
+      "segment_id": "segment_005",
+      "narration": "That relief is the trap. The task stays unfinished, but your brain learns that avoiding it quickly makes the bad feeling fade."
+    },
+    {
+      "segment_id": "segment_006",
+      "narration": "Later, the unfinished task returns with extra weight. Now there is the original work, plus guilt, less time, and the worry that you have already fallen behind."
+    },
+    {
+      "segment_id": "segment_007",
+      "narration": "Uncertainty makes delay especially tempting. When you do not know the first move, your brain can treat starting as a risk rather than a simple action."
+    },
+    {
+      "segment_id": "segment_008",
+      "narration": "Perfectionism can create the same freeze. If the first attempt must be excellent, even an ordinary beginning can feel dangerously exposed."
+    },
+    {
+      "segment_id": "segment_009",
+      "narration": "Big, vague tasks are also hard to enter. Finish the project sounds heavy. Open one file and write one rough sentence gives your brain a clear door."
+    },
+    {
+      "segment_id": "segment_010",
+      "narration": "Low energy matters too. When you are tired, stressed, hungry, or overloaded, the smallest distraction can feel far easier than sustained effort."
+    },
+    {
+      "segment_id": "segment_011",
+      "narration": "Sometimes the task touches identity. A rejected application, a hard conversation, or a creative draft can feel like it is judging you, not just your work."
+    },
+    {
+      "segment_id": "segment_012",
+      "narration": "Procrastination also borrows confidence from your future self. You imagine tomorrow's version of you will have more energy, more time, and better focus."
+    },
+    {
+      "segment_id": "segment_013",
+      "narration": "And not every delay looks like avoidance. You can clean a desk, answer harmless messages, or organize supplies while the one important task remains untouched."
+    },
+    {
+      "segment_id": "segment_014",
+      "narration": "Deadlines can break the loop because urgency changes the choice. The discomfort of starting finally becomes smaller than the discomfort of not starting."
+    },
+    {
+      "segment_id": "segment_015",
+      "narration": "But waiting for panic has a cost. It can create rushed work, poor sleep, and the belief that stress is the only thing that gets you moving."
+    },
+    {
+      "segment_id": "segment_016",
+      "narration": "Over time, a task can become linked with dread before you even open it. The goal is not to feel perfectly motivated. It is to make the first move feel safer."
+    },
+    {
+      "segment_id": "segment_017",
+      "narration": "Start by lowering friction. Put the materials in reach, remove one obvious distraction, and decide the next physical action before you need to do it."
+    },
+    {
+      "segment_id": "segment_018",
+      "narration": "Make the first step almost too small to resist. Open the document. Put on your shoes. Wash one dish. Small starts can interrupt the avoidance pattern."
+    },
+    {
+      "segment_id": "segment_019",
+      "narration": "A repeatable starting ritual can help too. Sit down, clear one small space, set out the tool you need, and begin before your mind starts negotiating."
+    },
+    {
+      "segment_id": "segment_020",
+      "narration": "Use a short container instead of a giant promise. Commit to a few focused minutes, then decide whether to continue after you have already started."
+    },
+    {
+      "segment_id": "segment_021",
+      "narration": "Your environment can either invite distraction or make focus easier. Keep the task visible, make the tempting detour less convenient, and reduce choices."
+    },
+    {
+      "segment_id": "segment_022",
+      "narration": "Give progress a small reward that arrives sooner than the final result. A stretch, a drink of water, or a brief break can make effort feel more worth repeating."
+    },
+    {
+      "segment_id": "segment_023",
+      "narration": "Watch the language you use with yourself. Calling yourself lazy adds shame. Naming the feeling—this feels unclear, hard, or scary—gives you something you can work with."
+    },
+    {
+      "segment_id": "segment_024",
+      "narration": "Sometimes procrastination is information. Repeated delay can point to overload, unclear expectations, a missing skill, or a problem that needs support instead of force."
+    },
+    {
+      "segment_id": "segment_025",
+      "narration": "Rest is different from avoidance. Real rest leaves you more able to return. Avoidance gives a quick escape but usually makes the task feel larger when you come back."
+    },
+    {
+      "segment_id": "segment_026",
+      "narration": "It helps to plan with your energy, not against it. Save demanding work for your sharper hours, and use low-energy moments for small, defined actions."
+    },
+    {
+      "segment_id": "segment_027",
+      "narration": "When you catch yourself procrastinating, do not turn it into a courtroom. Pause, name what feels uncomfortable, and choose the next action that is visible and tiny."
+    },
+    {
+      "segment_id": "segment_028",
+      "narration": "You do not need to become a different person to begin. You only need to make starting easier than escaping, one small honest step at a time."
+    }
+  ],
+  "visual_beats": [
+    {
+      "beat_id": "beat_001",
+      "segment_id": "segment_001",
+      "prompt": "Wide 16:9 home desk scene at early evening, one simple stick figure seated before a closed laptop, shoulders leaning forward as if ready to work, no text, no extra characters.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_002",
+      "segment_id": "segment_001",
+      "prompt": "Medium close scene of the same stick figure glancing at a face-down phone beside the laptop, one hand hovering between phone and keyboard, quiet indoor lighting, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_003",
+      "segment_id": "segment_001",
+      "prompt": "Wide 16:9 scene with the laptop open to a blank white page without readable marks while the same figure leans away in hesitation, sparse desk, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_004",
+      "segment_id": "segment_001",
+      "prompt": "Close scene of the same figure picking up the face-down phone instead of typing, clear contrast between phone in hand and untouched keyboard, no visible screen UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_005",
+      "segment_id": "segment_001",
+      "prompt": "Wide living-room scene where the same figure sits on a couch with the phone while the work desk remains visible in the background, evening light, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_006",
+      "segment_id": "segment_001",
+      "prompt": "Close scene of the same figure looking back toward the distant unfinished desk with a mildly uneasy expression, one dominant subject, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_007",
+      "segment_id": "segment_002",
+      "prompt": "Wide 16:9 split-room composition with the same stick figure at a desk on one side and an open doorway to a comfortable couch on the other, no words, no extra people.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_008",
+      "segment_id": "segment_002",
+      "prompt": "Medium scene of the figure pressing a hand to their chest while looking at a difficult stack of papers, expression mildly tense but not exaggerated, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_009",
+      "segment_id": "segment_002",
+      "prompt": "Close scene of the figure stepping away from the desk toward the couch, visible motion away from work, simple apartment interior, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_010",
+      "segment_id": "segment_002",
+      "prompt": "Medium scene of the figure relaxing for one moment on the couch after leaving the desk, phone face down on a side table, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_011",
+      "segment_id": "segment_002",
+      "prompt": "Wide scene of the same desk remaining untouched behind the relaxed figure, showing temporary escape without symbols or labels, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_012",
+      "segment_id": "segment_003",
+      "prompt": "Wide 16:9 desk scene with a tall uneven stack of blank papers and the main figure staring at it, shoulders tight, no words or labels.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_013",
+      "segment_id": "segment_003",
+      "prompt": "Close scene of the figure holding a pencil above an empty page, hand frozen before making the first mark, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_014",
+      "segment_id": "segment_003",
+      "prompt": "Medium scene of the figure looking toward a wall clock with simple blank face and no numbers, uncertainty shown through posture, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_015",
+      "segment_id": "segment_003",
+      "prompt": "Wide scene of a dim desk lamp over a difficult-looking blank workbook while the figure sits back, bored and restless, no readable text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_016",
+      "segment_id": "segment_003",
+      "prompt": "Close scene of the figure lowering their head beside the laptop, expression quietly worried, sparse room, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_017",
+      "segment_id": "segment_004",
+      "prompt": "Close 16:9 scene of a face-down phone within easy reach of the main figure's hand, laptop and papers slightly farther away, no visible UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_018",
+      "segment_id": "segment_004",
+      "prompt": "Wide kitchen scene with the main figure opening a simple cupboard to take one snack while the desk is visible through an open doorway, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_019",
+      "segment_id": "segment_004",
+      "prompt": "Medium scene of the figure slowly folding one small shirt at a table while an untouched laptop sits nearby, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_020",
+      "segment_id": "segment_004",
+      "prompt": "Wide couch scene with the figure holding a remote pointed at a blank television glow, work materials left on a side table, no UI or text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_021",
+      "segment_id": "segment_004",
+      "prompt": "Close scene of the figure exhaling with a brief relieved expression while holding a mug, warm indoor lighting, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_022",
+      "segment_id": "segment_004",
+      "prompt": "Wide 16:9 scene of the unfinished work still waiting on the desk after the small detour, no extra characters, no words.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_023",
+      "segment_id": "segment_005",
+      "prompt": "Medium scene of the figure walking away from the desk as a simple open laptop remains behind, one clear action, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_024",
+      "segment_id": "segment_005",
+      "prompt": "Close scene of the figure sitting comfortably on a couch, shoulders loosening after leaving the work area, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_025",
+      "segment_id": "segment_005",
+      "prompt": "Wide scene showing the desk visible across the room, still unchanged while the figure rests in foreground, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_026",
+      "segment_id": "segment_005",
+      "prompt": "Medium scene of the figure returning to the desk later and pausing at the chair, expression mildly tense again, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_027",
+      "segment_id": "segment_005",
+      "prompt": "Close scene of one hand reaching toward the laptop but stopping just above it, no extra limbs, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_028",
+      "segment_id": "segment_006",
+      "prompt": "Wide 16:9 late-night desk scene with the main figure surrounded by a larger messy pile of blank papers than before, single character, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_029",
+      "segment_id": "segment_006",
+      "prompt": "Medium scene of the figure looking at a nearby simple clock with hands late in the evening, no numbers or readable text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_030",
+      "segment_id": "segment_006",
+      "prompt": "Close scene of the figure covering part of their face with one hand while the unfinished materials remain in view, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_031",
+      "segment_id": "segment_006",
+      "prompt": "Wide scene of a calendar page with empty squares and no readable writing hanging beside the desk, the figure staring at it, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_032",
+      "segment_id": "segment_006",
+      "prompt": "Medium scene of the figure sitting at the desk with a cup of cold tea and slumped shoulders, late-night lamp, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_033",
+      "segment_id": "segment_006",
+      "prompt": "Close scene of the same figure finally opening the laptop with a rushed expression, clear consequence of delay, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_034",
+      "segment_id": "segment_007",
+      "prompt": "Wide 16:9 scene of the figure facing a blank whiteboard with only simple empty boxes and arrows, no readable labels, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_035",
+      "segment_id": "segment_007",
+      "prompt": "Close scene of the figure holding a pencil above a notepad, uncertain where to begin, no writing visible.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_036",
+      "segment_id": "segment_007",
+      "prompt": "Medium scene of the figure looking from a large closed folder to a tiny blank sticky note, no words on either object.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_037",
+      "segment_id": "segment_007",
+      "prompt": "Wide scene of the figure taking one step backward from the desk because the first move feels unclear, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_038",
+      "segment_id": "segment_007",
+      "prompt": "Close scene of the figure opening the folder slightly and looking inside, a small first action beginning, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_039",
+      "segment_id": "segment_008",
+      "prompt": "Medium 16:9 art desk scene with the figure looking at a clean blank sheet and a carefully sharpened pencil, nervous posture, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_040",
+      "segment_id": "segment_008",
+      "prompt": "Close scene of the figure erasing one tiny imperfect mark from a page, no readable content.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_041",
+      "segment_id": "segment_008",
+      "prompt": "Wide scene of several crumpled blank paper balls on the floor while the figure avoids starting another sheet, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_042",
+      "segment_id": "segment_008",
+      "prompt": "Medium scene of the figure standing at the doorway and looking back at a nearly empty desk, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_043",
+      "segment_id": "segment_008",
+      "prompt": "Close scene of the figure making one loose rough line on the page with a calmer expression, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_044",
+      "segment_id": "segment_009",
+      "prompt": "Wide 16:9 scene of the main figure staring at one oversized closed project folder on a desk, room otherwise sparse, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_045",
+      "segment_id": "segment_009",
+      "prompt": "Medium scene of the same figure opening the folder just a few centimeters, clear small first movement, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_046",
+      "segment_id": "segment_009",
+      "prompt": "Close scene of one hand placing a single sheet of paper on the desk beside a pencil, no writing.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_047",
+      "segment_id": "segment_009",
+      "prompt": "Medium scene of the figure typing one short line on a laptop shown from behind with no visible UI or readable screen content.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_048",
+      "segment_id": "segment_009",
+      "prompt": "Wide scene of the figure sitting more upright after the first small action, open folder and single page visible, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_049",
+      "segment_id": "segment_009",
+      "prompt": "Close scene of the figure placing a small check-shaped sticker without words beside the page, no text or labels.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_050",
+      "segment_id": "segment_010",
+      "prompt": "Wide 16:9 morning bedroom-to-desk scene with the figure yawning beside a desk, soft gray light, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_051",
+      "segment_id": "segment_010",
+      "prompt": "Close scene of a simple empty bowl and a glass of water beside a tired figure at the table, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_052",
+      "segment_id": "segment_010",
+      "prompt": "Medium scene of the figure rubbing tired eyes while a laptop waits open nearby, no visible UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_053",
+      "segment_id": "segment_010",
+      "prompt": "Wide scene of several simple cluttered props around a desk—one mug, one book, one charger—while the figure looks overloaded, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_054",
+      "segment_id": "segment_010",
+      "prompt": "Close scene of the figure reaching for a nearby phone because it is easier than the task, face-down phone, no UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_055",
+      "segment_id": "segment_011",
+      "prompt": "Wide 16:9 scene of the main figure holding a sealed plain envelope near a desk, hesitating before opening it, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_056",
+      "segment_id": "segment_011",
+      "prompt": "Medium scene of the figure sitting before a blank application form with no readable markings, shoulders tense, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_057",
+      "segment_id": "segment_011",
+      "prompt": "Close scene of the figure recording a simple voice memo into a small microphone but stopping before speaking, no visible interface.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_058",
+      "segment_id": "segment_011",
+      "prompt": "Wide scene of the figure standing outside a closed door with one hand raised but not knocking, no text or signs.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_059",
+      "segment_id": "segment_011",
+      "prompt": "Close scene of the figure returning to the desk and gently placing the envelope down, expression uneasy but calm, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_060",
+      "segment_id": "segment_012",
+      "prompt": "Wide 16:9 nighttime scene with the figure leaving an unfinished desk and walking toward bed, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_061",
+      "segment_id": "segment_012",
+      "prompt": "Medium scene of the figure lying awake in bed while the desk lamp glows in the next room, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_062",
+      "segment_id": "segment_012",
+      "prompt": "Wide morning scene with the same unfinished desk waiting in bright light, the figure entering slowly, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_063",
+      "segment_id": "segment_012",
+      "prompt": "Close scene of the figure holding a mug and looking tired at the open laptop, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_064",
+      "segment_id": "segment_012",
+      "prompt": "Medium scene of the figure glancing at a simple clock with no numbers, realizing time has passed, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_065",
+      "segment_id": "segment_012",
+      "prompt": "Wide scene of the figure sitting down again at the same desk, work still untouched, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_066",
+      "segment_id": "segment_013",
+      "prompt": "Wide 16:9 desk scene with the figure carefully arranging pencils by size while an open blank laptop sits ignored, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_067",
+      "segment_id": "segment_013",
+      "prompt": "Medium scene of the figure wiping an already clean desktop with a cloth, one obvious avoidance action, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_068",
+      "segment_id": "segment_013",
+      "prompt": "Close scene of the figure answering a harmless ringing phone shown face-down with no screen UI, laptop blurred behind.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_069",
+      "segment_id": "segment_013",
+      "prompt": "Wide kitchen scene of the figure washing one plate while work materials remain visible at a nearby table, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_070",
+      "segment_id": "segment_013",
+      "prompt": "Medium scene of the figure organizing a small shelf while repeatedly glancing at the desk, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_071",
+      "segment_id": "segment_014",
+      "prompt": "Wide 16:9 scene of a simple wall clock with hands near the end of the day beside the main figure at a desk, no numbers or text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_072",
+      "segment_id": "segment_014",
+      "prompt": "Medium scene of the figure sitting down quickly and opening the laptop, posture suddenly alert, no visible UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_073",
+      "segment_id": "segment_014",
+      "prompt": "Close scene of hands moving across a keyboard, one pair of hands only, no text on screen.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_074",
+      "segment_id": "segment_014",
+      "prompt": "Wide scene of the figure focused at the desk while the phone is placed far across the room, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_075",
+      "segment_id": "segment_014",
+      "prompt": "Medium scene of the figure working with determined posture under a bright desk lamp, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_076",
+      "segment_id": "segment_015",
+      "prompt": "Wide 16:9 late-night scene of the figure hunching over the desk with a dim lamp and an empty mug, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_077",
+      "segment_id": "segment_015",
+      "prompt": "Close scene of tired eyes beside a laptop screen shown as blank glow, no UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_078",
+      "segment_id": "segment_015",
+      "prompt": "Medium scene of messy blank papers sliding from the desk as the figure rushes, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_079",
+      "segment_id": "segment_015",
+      "prompt": "Wide bedroom scene with the figure still sitting at the desk while the dark window shows late night, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_080",
+      "segment_id": "segment_015",
+      "prompt": "Close scene of the figure leaning back exhausted after finishing a rushed page, no readable writing.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_081",
+      "segment_id": "segment_015",
+      "prompt": "Wide dawn scene with the same figure asleep against the desk, soft sunrise light, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_082",
+      "segment_id": "segment_016",
+      "prompt": "Medium 16:9 scene of the main figure approaching a desk and tensing before sitting down, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_083",
+      "segment_id": "segment_016",
+      "prompt": "Close scene of one hand hovering over a closed laptop lid, hesitant but visible, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_084",
+      "segment_id": "segment_016",
+      "prompt": "Wide scene of the figure taking one slow breath before opening the laptop, simple calm room, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_085",
+      "segment_id": "segment_016",
+      "prompt": "Medium scene of the figure placing both feet firmly on the floor at the desk, grounded posture, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_086",
+      "segment_id": "segment_016",
+      "prompt": "Close scene of the laptop opening to a blank page with no visible words or UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_087",
+      "segment_id": "segment_017",
+      "prompt": "Wide 16:9 desk scene with the figure placing a notebook, pencil, and laptop neatly within arm's reach, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_088",
+      "segment_id": "segment_017",
+      "prompt": "Close scene of the figure placing the face-down phone into a drawer, one clear distraction removed, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_089",
+      "segment_id": "segment_017",
+      "prompt": "Medium scene of the figure setting a single open folder directly in front of the chair, no readable content.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_090",
+      "segment_id": "segment_017",
+      "prompt": "Close scene of one hand moving a cluttered mug away from the keyboard to clear working space, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_091",
+      "segment_id": "segment_017",
+      "prompt": "Wide scene of the figure sitting at a simplified desk where only the next tool remains visible, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_092",
+      "segment_id": "segment_018",
+      "prompt": "Close 16:9 scene of the figure opening a document on the desk, first tiny action starting, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_093",
+      "segment_id": "segment_018",
+      "prompt": "Medium scene of the figure putting on one running shoe while the other shoe waits beside it, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_094",
+      "segment_id": "segment_018",
+      "prompt": "Close scene of one hand washing a single dish under a faucet, no extra people, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_095",
+      "segment_id": "segment_018",
+      "prompt": "Medium scene of the figure opening one blank page on the desk, tiny first step, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_096",
+      "segment_id": "segment_018",
+      "prompt": "Wide scene of the figure sitting down after completing the small first action, more relaxed posture, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_097",
+      "segment_id": "segment_019",
+      "prompt": "Wide 16:9 morning desk scene with the figure pulling one chair into place before starting, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_098",
+      "segment_id": "segment_019",
+      "prompt": "Close scene of the figure clearing one small square of desktop with one sweep of the hand, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_099",
+      "segment_id": "segment_019",
+      "prompt": "Medium scene of the figure setting a pencil beside an open notebook, no writing visible.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_100",
+      "segment_id": "segment_019",
+      "prompt": "Close scene of the figure placing a glass of water on the far edge of the desk, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_101",
+      "segment_id": "segment_019",
+      "prompt": "Wide scene of the figure beginning work immediately after the simple setup, calm focused posture, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_102",
+      "segment_id": "segment_019",
+      "prompt": "Close scene of the figure making the first small pencil mark on a blank page, no readable words.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_103",
+      "segment_id": "segment_020",
+      "prompt": "Wide 16:9 scene of a small kitchen timer with a blank face and no numbers placed beside the main figure at a desk, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_104",
+      "segment_id": "segment_020",
+      "prompt": "Medium scene of the figure beginning a task with relaxed shoulders while the timer sits nearby, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_105",
+      "segment_id": "segment_020",
+      "prompt": "Close scene of the figure typing steadily for a short burst, laptop screen not visible, no UI.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_106",
+      "segment_id": "segment_020",
+      "prompt": "Wide scene of the figure pausing for one stretch beside the desk after the short session, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_107",
+      "segment_id": "segment_020",
+      "prompt": "Medium scene of the figure choosing to sit back down and continue, open notebook visible, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_108",
+      "segment_id": "segment_021",
+      "prompt": "Wide 16:9 scene of the main figure at a desk facing an open notebook while the phone rests in a closed drawer across the room, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_109",
+      "segment_id": "segment_021",
+      "prompt": "Medium scene of the figure turning a chair away from a glowing television screen and toward the desk, no UI or text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_110",
+      "segment_id": "segment_021",
+      "prompt": "Close scene of one hand placing headphones near the laptop, simple focus cue, no logos.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_111",
+      "segment_id": "segment_021",
+      "prompt": "Wide scene of a desk with only one active tool, while other distractions are put away in a closed box, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_112",
+      "segment_id": "segment_021",
+      "prompt": "Medium scene of the figure working in a quiet corner by a window, simple clean environment, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_113",
+      "segment_id": "segment_021",
+      "prompt": "Close scene of the figure ignoring a distant ringing phone and keeping eyes on the notebook, no visible screen.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_114",
+      "segment_id": "segment_022",
+      "prompt": "Medium 16:9 scene of the figure finishing a small work step and standing to stretch, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_115",
+      "segment_id": "segment_022",
+      "prompt": "Close scene of the figure pouring water into a glass after a focused effort, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_116",
+      "segment_id": "segment_022",
+      "prompt": "Wide scene of the figure taking a brief walk to a nearby window and looking outside, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_117",
+      "segment_id": "segment_022",
+      "prompt": "Medium scene of the figure returning to the desk with a slightly brighter expression, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_118",
+      "segment_id": "segment_022",
+      "prompt": "Close scene of the figure placing a small colorful pebble in a clear jar to mark progress, no writing or labels.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_119",
+      "segment_id": "segment_023",
+      "prompt": "Close 16:9 scene of the figure looking into a small mirror with a neutral, compassionate expression, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_120",
+      "segment_id": "segment_023",
+      "prompt": "Medium scene of the figure sitting at a desk with one hand over the heart and the other near the notebook, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_121",
+      "segment_id": "segment_023",
+      "prompt": "Wide scene of the figure calmly pointing to a single blank task card on the desk, no words written on it.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_122",
+      "segment_id": "segment_023",
+      "prompt": "Close scene of the figure taking a slow breath before touching the keyboard, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_123",
+      "segment_id": "segment_023",
+      "prompt": "Medium scene of the figure beginning with a gentler posture, one clear action, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_124",
+      "segment_id": "segment_024",
+      "prompt": "Wide 16:9 scene of the main figure at a desk surrounded by too many blank folders and simple tools, visibly overloaded, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_125",
+      "segment_id": "segment_024",
+      "prompt": "Medium scene of the figure asking a second adult stick figure for help across a small table, no text, only two people.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_126",
+      "segment_id": "segment_024",
+      "prompt": "Close scene of the main figure holding an instruction booklet with simple blank diagrams but no readable words, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_127",
+      "segment_id": "segment_024",
+      "prompt": "Wide scene of the figure dividing a large stack into two smaller piles, visible simplification, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_128",
+      "segment_id": "segment_024",
+      "prompt": "Medium scene of the figure sitting in a quiet room with a supportive adult nearby, calm posture, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_129",
+      "segment_id": "segment_025",
+      "prompt": "Wide 16:9 scene of the figure lying peacefully on a couch with eyes closed and the phone placed away, clear restorative rest, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_130",
+      "segment_id": "segment_025",
+      "prompt": "Medium scene of the rested figure returning to the desk with a glass of water, brighter posture, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_131",
+      "segment_id": "segment_025",
+      "prompt": "Wide scene of the figure scrolling on a phone while the unfinished desk remains visible and untouched, phone screen not shown.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_132",
+      "segment_id": "segment_025",
+      "prompt": "Close scene of the figure looking uneasy after setting the phone down, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_133",
+      "segment_id": "segment_025",
+      "prompt": "Medium scene of the figure choosing to sit at the desk after the pause, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_134",
+      "segment_id": "segment_026",
+      "prompt": "Wide 16:9 bright morning desk scene with the figure doing focused writing while alert and upright, no readable text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_135",
+      "segment_id": "segment_026",
+      "prompt": "Medium scene of the same figure later in the day doing one small filing action with low effort, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_136",
+      "segment_id": "segment_026",
+      "prompt": "Close scene of the figure placing a simple difficult folder near the morning desk setup, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_137",
+      "segment_id": "segment_026",
+      "prompt": "Wide evening scene of the figure doing an easy defined task such as placing one cup in a cabinet, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_138",
+      "segment_id": "segment_026",
+      "prompt": "Medium scene of the figure setting tomorrow's single tool on the desk before leaving, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_139",
+      "segment_id": "segment_027",
+      "prompt": "Wide 16:9 scene of the main figure noticing the face-down phone in hand while the desk is nearby, expression of recognition not shame, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_140",
+      "segment_id": "segment_027",
+      "prompt": "Close scene of the figure placing the phone down gently beside the desk, no visible UI.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_141",
+      "segment_id": "segment_027",
+      "prompt": "Medium scene of the figure sitting still for one quiet breath with both feet on the floor, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_142",
+      "segment_id": "segment_027",
+      "prompt": "Close scene of one hand writing a tiny first mark on a blank page, no readable words.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_143",
+      "segment_id": "segment_027",
+      "prompt": "Wide scene of the figure taking one small item from a large stack and placing it in front, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_144",
+      "segment_id": "segment_027",
+      "prompt": "Medium scene of the figure beginning that one small task with calm focus, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_145",
+      "segment_id": "segment_027",
+      "prompt": "Close scene of the figure giving a small relieved smile while continuing, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_146",
+      "segment_id": "segment_028",
+      "prompt": "Wide 16:9 scene of the main figure standing between a comfortable couch and a simple desk, choosing to walk toward the desk, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_147",
+      "segment_id": "segment_028",
+      "prompt": "Medium scene of the figure opening the laptop with a calm, ordinary expression, no visible UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_148",
+      "segment_id": "segment_028",
+      "prompt": "Close scene of one hand making a first small mark on blank paper, no readable content.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_149",
+      "segment_id": "segment_028",
+      "prompt": "Wide scene of the figure working steadily at a clean desk in warm morning light, no text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_150",
+      "segment_id": "segment_028",
+      "prompt": "Final wide 16:9 scene of the figure leaving one completed small page on the desk and walking away peacefully, simple room, no text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    }
+  ]
+}

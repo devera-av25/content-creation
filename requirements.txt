@@ -1,0 +1,12 @@
+# Storybeat Pipeline v5 Python dependencies
+# Requires Python 3.9 or newer.
+google-genai>=1.0.0
+python-dotenv>=1.0.0
+google-cloud-texttospeech>=2.16.0
+
+# Vertex AI Batch Prediction (for generate_batch_prediction.py)
+google-cloud-aiplatform>=1.38.0
+google-cloud-storage>=2.0.0
+
+# The optional MP4 renderer also requires FFmpeg installed separately
+# and available on your terminal PATH. It is not installed through pip.
