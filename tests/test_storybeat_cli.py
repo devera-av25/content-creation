@@ -256,6 +256,95 @@ class StorybeatCliTest(unittest.TestCase):
                 any("Falling back to uncapped allocation" in str(call.args[0]) for call in print_mock.call_args_list)
             )
 
+    def test_render_command_can_write_segment_exports(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            timeline_path = root / "output" / "plan_1000001" / "manifests" / "resolved_timeline.json"
+            timeline_path.parent.mkdir(parents=True)
+            timeline_path.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "5.0",
+                        "video": {
+                            "title": "Demo",
+                            "aspect_ratio": "16:9",
+                            "fps": 30,
+                            "width": 1920,
+                            "height": 1080,
+                            "total_frames": 60,
+                        },
+                        "render": {
+                            "image_fit_mode": "cover",
+                            "transition": "cut",
+                            "video_codec": "libx264",
+                            "audio_codec": "aac",
+                            "crf": 18,
+                            "preset": "medium",
+                            "timing_fallback_used": False,
+                        },
+                        "audio_track": [
+                            {
+                                "segment_id": "segment_001",
+                                "file_path": str(root / "audio" / "segment_001.wav"),
+                                "start_frame": 0,
+                                "duration_frames": 30,
+                            },
+                            {
+                                "segment_id": "segment_002",
+                                "file_path": str(root / "audio" / "segment_002.wav"),
+                                "start_frame": 30,
+                                "duration_frames": 30,
+                            },
+                        ],
+                        "visual_track": [
+                            {
+                                "segment_id": "segment_001",
+                                "beat_id": "beat_001",
+                                "file_path": str(root / "images" / "beat_001.png"),
+                                "start_frame": 0,
+                                "duration_frames": 10,
+                            },
+                            {
+                                "segment_id": "segment_001",
+                                "beat_id": "beat_002",
+                                "file_path": str(root / "images" / "beat_002.png"),
+                                "start_frame": 10,
+                                "duration_frames": 20,
+                            },
+                            {
+                                "segment_id": "segment_002",
+                                "beat_id": "beat_003",
+                                "file_path": str(root / "images" / "beat_003.png"),
+                                "start_frame": 30,
+                                "duration_frames": 30,
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            with mock.patch.object(Path, "cwd", return_value=root):
+                with mock.patch("storybeat.cli.render_video") as render_video:
+                    exit_code = main(
+                        [
+                            "render",
+                            "--timeline",
+                            str(timeline_path),
+                            "--segment-dir",
+                            str(root / "output" / "plan_1000001" / "segment_rendered"),
+                        ]
+                    )
+
+            self.assertEqual(exit_code, 0)
+            render_video.assert_called_once()
+            _, _, output_path = render_video.call_args.args[:3]
+            self.assertEqual(output_path, root / "output" / "plan_1000001" / "final_video.mp4")
+            self.assertEqual(
+                render_video.call_args.kwargs["segment_dir"],
+                root / "output" / "plan_1000001" / "segment_rendered",
+            )
+
     def test_images_command_is_not_available(self):
         with self.assertRaises(SystemExit) as exc:
             main(["images", "--plan", "input/plan_1000001.json"])
@@ -287,6 +376,49 @@ class StorybeatCliTest(unittest.TestCase):
             with mock.patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
                 with self.assertRaisesRegex(SystemExit, "Reference image not found"):
                     main(["vertex-images", "--plan", str(plan_path)])
+
+    def test_prompt_image_command_writes_to_requested_output_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reference_path = root / "references" / "handdrawn_stick_figure_style.png"
+            reference_path.parent.mkdir(parents=True)
+            reference_path.write_bytes(b"png")
+            output_path = root / "output" / "manual_generation" / "manual.png"
+
+            with mock.patch.object(Path, "cwd", return_value=root):
+                    with mock.patch("storybeat.cli.get_config") as get_config:
+                        get_config.return_value = {
+                            "project_id": "project",
+                            "region": "us-central1",
+                            "bucket_name": "bucket",
+                            "reference_prefix": "refs",
+                            "jsonl_prefix": "jsonl",
+                            "result_prefix": "results",
+                            "model_id": "model",
+                            "poll_interval": 1,
+                            "timeout_hours": 1,
+                        }
+                    with mock.patch("storybeat.cli.generate_manual_image") as generate:
+                        def _write_image(*_args, **_kwargs):
+                            output_path.parent.mkdir(parents=True, exist_ok=True)
+                            output_path.write_bytes(b"image-bytes")
+                            return output_path
+
+                        generate.side_effect = _write_image
+                        exit_code = main(
+                            [
+                                "prompt-image",
+                                "--prompt",
+                                "A manual scene",
+                                "--output",
+                                str(output_path),
+                            ]
+                        )
+
+            self.assertEqual(exit_code, 0)
+            self.assertTrue(output_path.is_file())
+            self.assertEqual(output_path.read_bytes(), b"image-bytes")
+            generate.assert_called_once()
 
     def test_batch_images_command_uses_default_beat_file_in_output_root(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -358,9 +490,17 @@ class StorybeatCliTest(unittest.TestCase):
                                         submit_job.return_value = fake_job
                                         with mock.patch("storybeat.cli.load_assets_manifest", return_value={"image_assets": [], "audio_assets": [], "thumbnail_asset": None}):
                                             with mock.patch("storybeat.cli.save_json"):
-                                                exit_code = main(["batch-images", "--plan", str(plan_path), "--no-poll"])
+                                                exit_code = main(
+                                                    [
+                                                        "batch-images",
+                                                        "--plan",
+                                                        str(plan_path),
+                                                        "--no-poll",
+                                                    ]
+                                                )
 
             self.assertEqual(exit_code, 0)
+            get_config.assert_called_once_with()
             submit_job.assert_called_once()
             self.assertTrue(beat_file.is_file())
 

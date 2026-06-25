@@ -10,7 +10,7 @@ from storybeat.audio import (
     parse_audio_mime_type,
     resolve_google_cloud_tts_settings,
 )
-from storybeat.images import generate_one_image, get_config
+from storybeat.images import generate_manual_image, generate_one_image, get_config
 from storybeat.io import load_json, resolve_reference_path
 from storybeat.manifest import (
     load_assets_manifest,
@@ -179,17 +179,22 @@ class StorybeatCoreTest(unittest.TestCase):
         self.assertEqual(settings["voice_name"], "env-voice")
         self.assertEqual(settings["language_code"], "env-lang")
 
-    def test_image_model_env_overrides_batch_and_vertex_defaults(self):
+    def test_batch_model_uses_batch_model_id(self):
         with mock.patch.dict(
             "storybeat.images.os.environ",
-            {"IMAGE_MODEL": "env-image-model", "BATCH_MODEL_ID": "env-batch-model"},
+            {"REALTIME_MODEL_ID": "env-realtime-model", "BATCH_MODEL_ID": "env-batch-model"},
             clear=True,
         ):
             config = get_config()
 
-        self.assertEqual(config["model_id"], "env-image-model")
+        self.assertEqual(config["model_id"], "env-batch-model")
 
-    def test_generate_one_image_uses_env_model_override(self):
+    def test_batch_model_requires_batch_model_id(self):
+        with mock.patch.dict("storybeat.images.os.environ", {}, clear=True):
+            with self.assertRaisesRegex(SystemExit, "BATCH_MODEL_ID must be set"):
+                get_config()
+
+    def test_generate_one_image_uses_realtime_model_id(self):
         captured = {}
 
         class FakeModels:
@@ -232,7 +237,7 @@ class StorybeatCoreTest(unittest.TestCase):
             output_base = Path(tmp) / "image"
             from google.genai import types
 
-            with mock.patch.dict("storybeat.images.os.environ", {"IMAGE_MODEL": "env-image-model"}, clear=True):
+            with mock.patch.dict("storybeat.images.os.environ", {"REALTIME_MODEL_ID": "env-realtime-model"}, clear=True):
                 with mock.patch("storybeat.images.build_image_config", return_value=object()):
                     result = generate_one_image(
                         FakeClient(),
@@ -243,7 +248,102 @@ class StorybeatCoreTest(unittest.TestCase):
                     )
                     self.assertTrue(result.is_file())
 
-        self.assertEqual(captured["model"], "env-image-model")
+        self.assertEqual(captured["model"], "env-realtime-model")
+
+    def test_generate_one_image_requires_realtime_model_id(self):
+        class FakeClient:
+            models = object()
+
+        plan = {
+            "video": {"aspect_ratio": "16:9"},
+            "image_generation": {
+                "model": "plan-image-model",
+                "response_modalities": ["IMAGE"],
+                "system_instruction": "Draw.",
+            },
+        }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output_base = Path(tmp) / "image"
+            from google.genai import types
+
+            with mock.patch.dict("storybeat.images.os.environ", {}, clear=True):
+                with mock.patch("storybeat.images.build_image_config", return_value=object()):
+                    with self.assertRaisesRegex(SystemExit, "REALTIME_MODEL_ID must be set"):
+                        generate_one_image(
+                            FakeClient(),
+                            plan=plan,
+                            reference_part=types.Part.from_text(text="reference"),
+                            prompt="Scene",
+                            output_base=output_base,
+                        )
+
+    def test_generate_manual_image_uses_manual_realtime_model_id(self):
+        captured = {}
+
+        class FakeModels:
+            def generate_content_stream(self, *, model, contents, config):
+                captured["model"] = model
+                yield type(
+                    "Chunk",
+                    (),
+                    {
+                        "parts": [
+                            type(
+                                "Part",
+                                (),
+                                {
+                                    "inline_data": type(
+                                        "InlineData",
+                                        (),
+                                        {"data": b"png", "mime_type": "image/png"},
+                                    )(),
+                                    "text": None,
+                                },
+                            )()
+                        ]
+                    },
+                )()
+
+        class FakeClient:
+            models = FakeModels()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output_path = Path(tmp) / "manual.png"
+            from google.genai import types
+
+            with mock.patch.dict(
+                "storybeat.images.os.environ",
+                {"MANUAL_REALTIME_MODEL_ID": "env-manual-model"},
+                clear=True,
+            ):
+                with mock.patch("storybeat.images.build_manual_image_config", return_value=object()):
+                    result = generate_manual_image(
+                        FakeClient(),
+                        reference_part=types.Part.from_text(text="reference"),
+                        prompt="Scene",
+                        output_path=output_path,
+                    )
+                    self.assertTrue(result.is_file())
+
+        self.assertEqual(captured["model"], "env-manual-model")
+
+    def test_generate_manual_image_requires_manual_realtime_model_id(self):
+        class FakeClient:
+            models = object()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output_path = Path(tmp) / "manual.png"
+            from google.genai import types
+
+            with mock.patch.dict("storybeat.images.os.environ", {}, clear=True):
+                with self.assertRaisesRegex(SystemExit, "MANUAL_REALTIME_MODEL_ID must be set"):
+                    generate_manual_image(
+                        FakeClient(),
+                        reference_part=types.Part.from_text(text="reference"),
+                        prompt="Scene",
+                        output_path=output_path,
+                    )
 
     def test_google_cloud_tts_request_uses_ssml_when_enabled(self):
         tts_config = {
@@ -592,6 +692,79 @@ class StorybeatCoreTest(unittest.TestCase):
                 }
             ],
         }
+
+        validate_plan(plan)
+
+    def _minimal_valid_plan_with_prompt(self, prompt):
+        return {
+            "schema_version": "5.1",
+            "video": {
+                "title": "Demo",
+                "aspect_ratio": "16:9",
+                "fps": 30,
+            },
+            "image_generation": {
+                "reference_image_path": "references/handdrawn_stick_figure_style.png",
+                "reference_image_mime_type": "image/png",
+                "response_modalities": ["IMAGE"],
+                "system_instruction": "Draw.",
+            },
+            "tts_generation": {
+                "provider": "google_cloud_tts",
+                "voice_name": "fil-PH-Standard-A",
+                "language_code": "fil-PH",
+                "audio_encoding": "LINEAR16",
+            },
+            "narration_segments": [
+                {"segment_id": "segment_001", "narration": "A calm line."}
+            ],
+            "visual_beats": [
+                {
+                    "beat_id": "beat_001",
+                    "segment_id": "segment_001",
+                    "prompt": prompt,
+                    "minimum_duration_frames": 10,
+                    "timing_weight": 1,
+                }
+            ],
+        }
+
+    def test_validate_plan_rejects_vague_visual_phrases(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Wide indoor desk scene of the figure beginning work immediately after the simple setup, no text."
+        )
+
+        with self.assertRaisesRegex(SystemExit, "vague visual phrase"):
+            validate_plan(plan)
+
+    def test_validate_plan_rejects_motion_sequences_without_duplicate_guard(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Wide indoor scene of the figure walking to a nearby window and looking outside, no text."
+        )
+
+        with self.assertRaisesRegex(SystemExit, "duplicate figures"):
+            validate_plan(plan)
+
+    def test_validate_plan_rejects_unanchored_close_scenes(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Close scene of the figure hesitating with a worried expression, no text."
+        )
+
+        with self.assertRaisesRegex(SystemExit, "without a concrete visual anchor"):
+            validate_plan(plan)
+
+    def test_validate_plan_rejects_readable_risk_objects_without_blank_guard(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Wide indoor desk scene of unfinished work papers waiting beside the figure."
+        )
+
+        with self.assertRaisesRegex(SystemExit, "often generate readable text"):
+            validate_plan(plan)
+
+    def test_validate_plan_allows_concrete_guarded_prompt(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Close 16:9 indoor desk scene showing one hand holding a pencil above one blank white page on a wooden desk. No readable marks, no text."
+        )
 
         validate_plan(plan)
 

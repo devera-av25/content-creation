@@ -1,0 +1,1128 @@
+{
+  "schema_version": "5.1",
+  "video": {
+    "topic": "Why We Procrastinate?",
+    "video_format": "youtube_long_form",
+    "aspect_ratio": "16:9",
+    "fps": 30,
+    "target_duration_seconds": 340,
+    "title": "Why We Procrastinate (and How to Start Anyway)",
+    "description": "A clear, visual explanation of why procrastination happens, why avoidance feels good for a moment, and how to make starting easier.",
+    "tags": [
+      "procrastination",
+      "psychology",
+      "productivity",
+      "motivation",
+      "habits",
+      "focus",
+      "self improvement",
+      "time management"
+    ],
+    "thumbnail_prompt": "Wide 16:9 original simple 2D hand-drawn stick-figure cartoon. One adult stick figure with a large round white head and simple blue shirt sits at a wooden desk, one hand reaching toward a dark phone while an open blank notebook and pencil wait directly in front of them. The single clear conflict is the tempting phone versus the important unfinished task. Sparse home office, warm desk lamp, high contrast, focal subject large. No text. No captions. No logos. No watermarks. No UI. No extra characters."
+  },
+  "image_generation": {
+    "reference_image_path": "references/handdrawn_stick_figure_style.png",
+    "reference_image_mime_type": "image/png",
+    "response_modalities": [
+      "IMAGE"
+    ],
+    "image_size": "1K",
+    "person_generation": "ALLOW_ADULT",
+    "negative_prompt": "blurry, low quality, distorted, malformed anatomy, extra limbs, duplicate characters, text, captions, logos, watermarks, UI",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "candidate_count": 1,
+    "system_instruction": "Treat the attached artwork only as a character-style reference, not a scene reference. Do not copy its exact composition, characters, text, logo, objects, background, ground, horizon line, lighting, mood, or environment. Create original simple 2D hand-drawn stick-figure cartoon artwork with thick slightly imperfect black ink outlines, large round white heads, expressive minimalist black-line faces, and thin black stick limbs. Default expression is neutral, relaxed, mildly curious, or gently content unless the beat prompt specifies another emotion. Use sparse flat props, clean high-contrast shapes, and simple flat colors appropriate to each described scene. Backgrounds, terrain, sky colors, lighting, weather, architecture, vegetation, interior details, and environmental colors must come from the beat prompt. Show one dominant action or emotion per image. Keep the focal subject large and instantly readable. Preserve named character markers and defining traits across beats when they recur. Do not include written words, subtitles, logos, watermarks, UI elements, photorealism, realistic anatomy, 3D render, CGI, anime, painterly illustration, crowds, detailed architecture, duplicate characters, extra limbs, malformed anatomy, merged bodies, or complex perspective. Do not use a default cream background, green ground, grass line, empty field, sunset mood, or the reference-image environment unless the beat prompt explicitly requests it."
+  },
+  "tts_generation": {
+    "provider": "google_cloud_tts",
+    "voice_name": "en-US-Chirp3-HD-Iapetus",
+    "language_code": "en-US",
+    "audio_encoding": "LINEAR16",
+    "tts_style_preset": "calm",
+    "speaking_rate": 0.92,
+    "pitch": -1.0,
+    "volume_gain_db": -1.0,
+    "effects_profile_id": []
+  },
+  "narration_segments": [
+    {
+      "segment_id": "segment_001",
+      "narration": "You sit down with something important to do. Then, almost without noticing, your hand reaches for anything easier. A phone. A snack. A tiny chore. That moment is procrastination starting."
+    },
+    {
+      "segment_id": "segment_002",
+      "narration": "It can look like laziness from the outside, but procrastination is often an attempt to escape an uncomfortable feeling in the present. The task may feel boring, confusing, risky, or simply too big to begin."
+    },
+    {
+      "segment_id": "segment_003",
+      "narration": "Avoiding the task gives a fast reward. For a few minutes, the pressure drops. Your mind feels lighter, even though the unfinished work is still waiting exactly where you left it."
+    },
+    {
+      "segment_id": "segment_004",
+      "narration": "That quick relief matters because it teaches the brain a pattern: when a task feels uncomfortable, step away. The relief is real, but it is temporary, and the task often feels heavier later."
+    },
+    {
+      "segment_id": "segment_005",
+      "narration": "One common trigger is vagueness. A task like \"work on the project\" has no obvious first move. When the next action is unclear, your mind can treat the entire job like a foggy wall."
+    },
+    {
+      "segment_id": "segment_006",
+      "narration": "Overwhelm works in a similar way. A long list, a crowded desk, or a pile of unfinished pieces can make starting feel impossible. The bigger the task looks, the more attractive a small distraction becomes."
+    },
+    {
+      "segment_id": "segment_007",
+      "narration": "Sometimes the discomfort is fear. You may delay because beginning means finding out whether you can do it well. Waiting protects you from that answer for a little while."
+    },
+    {
+      "segment_id": "segment_008",
+      "narration": "Perfectionism can make this worse. When the first attempt has to be impressive, even a blank page starts to feel like a test. Delaying becomes a way to avoid making an imperfect first move."
+    },
+    {
+      "segment_id": "segment_009",
+      "narration": "Boredom is another quiet cause. Some tasks do not feel scary at all. They just offer little immediate reward, while entertainment, conversation, and novelty are close by."
+    },
+    {
+      "segment_id": "segment_010",
+      "narration": "Your timing also matters. A task that feels manageable in the morning may feel much harder when you are tired, hungry, distracted, or already carrying a day full of decisions."
+    },
+    {
+      "segment_id": "segment_011",
+      "narration": "Modern distractions are designed to be easy to enter and hard to leave. A single glance at a phone can become a long detour because the next interesting thing keeps appearing."
+    },
+    {
+      "segment_id": "segment_012",
+      "narration": "Procrastination is not always doing nothing. Often, it looks productive. You clean, organize, reply to easy messages, or prepare endlessly because those actions feel safer than the real task."
+    },
+    {
+      "segment_id": "segment_013",
+      "narration": "Then guilt enters the room. You know the task still matters, so the delay starts to feel personal. That pressure can make the task even more unpleasant to face."
+    },
+    {
+      "segment_id": "segment_014",
+      "narration": "As the deadline gets closer, urgency may finally force action. But this can create another trap: finishing under pressure can make last-minute work feel like the only time you can truly start."
+    },
+    {
+      "segment_id": "segment_015",
+      "narration": "The most difficult part is often not the work itself. It is the crossing point between avoiding and beginning. Once you are moving, the task may be less terrible than your imagination predicted."
+    },
+    {
+      "segment_id": "segment_016",
+      "narration": "That is why a useful first step is not \"finish the project.\" It is a visible action so small that your mind knows exactly what to do next: open the document, place one item on the table, write one rough sentence."
+    },
+    {
+      "segment_id": "segment_017",
+      "narration": "Shrinking the start changes the question. Instead of asking whether you feel ready for the whole task, ask whether you can do two minutes of the first physical action."
+    },
+    {
+      "segment_id": "segment_018",
+      "narration": "You can also make the right action easier before motivation arrives. Put the book on the desk. Prepare the tools. Clear one small space. Reduce the number of decisions needed to begin."
+    },
+    {
+      "segment_id": "segment_019",
+      "narration": "The opposite helps too: add a little friction to the distraction. Move the phone farther away, close the tempting tab, or work where the easiest escape is not always in your hand."
+    },
+    {
+      "segment_id": "segment_020",
+      "narration": "It also helps to notice the feeling you are trying to avoid. Is it boredom, confusion, fear of failing, or the pressure to do it perfectly? Naming the feeling can make the task less mysterious."
+    },
+    {
+      "segment_id": "segment_021",
+      "narration": "Be careful with self-criticism. Calling yourself lazy may add shame without adding movement. A calmer response is more useful: the task feels hard right now, so make the next step smaller."
+    },
+    {
+      "segment_id": "segment_022",
+      "narration": "Progress creates evidence. One small action becomes proof that you can begin, and that proof makes the second action easier. Momentum is often built after starting, not before."
+    },
+    {
+      "segment_id": "segment_023",
+      "narration": "You will still procrastinate sometimes. That does not mean the system failed. The goal is to recognize the pattern sooner and return to a smaller next action before one delay becomes a whole lost day."
+    },
+    {
+      "segment_id": "segment_024",
+      "narration": "Procrastination is not usually a character flaw. It is a short-term escape that can become a habit. Make the first move clear, small, and easy to reach, and the task has less power to keep you away."
+    }
+  ],
+  "visual_beats": [
+    {
+      "beat_id": "beat_001",
+      "segment_id": "segment_001",
+      "prompt": "Wide 16:9 indoor home office, evening. The main adult stick figure in a simple blue shirt sits frozen at a wooden desk facing one closed blank notebook, shoulders slightly tense. A silent wall clock is behind them. No text. No labels. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_002",
+      "segment_id": "segment_001",
+      "prompt": "Close 16:9 view of one hand hovering above a blank notebook on a wooden desk, while a dark phone rests just beyond the hand. Indoor desk surface only. No readable marks. No text. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_003",
+      "segment_id": "segment_001",
+      "prompt": "Medium 16:9 indoor desk scene. The main blue-shirted stick figure turns away from the blank notebook and reaches toward the dark phone with a mildly distracted expression. No text. No UI. Single figure only.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_004",
+      "segment_id": "segment_001",
+      "prompt": "Close 16:9 kitchen counter scene. The same blue-shirted stick figure opens a small snack container while the blank notebook sits far in the background on a nearby table. No readable marks. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_005",
+      "segment_id": "segment_001",
+      "prompt": "Wide 16:9 indoor hallway scene. The same blue-shirted stick figure carries one folded towel toward a small laundry basket, leaving the desk visible through an open doorway. No text. No extra characters.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_006",
+      "segment_id": "segment_001",
+      "prompt": "Medium 16:9 home office scene. The blank notebook remains open on the desk while the main figure sits on a couch beside it looking at a blank glowing phone screen. No UI. No text. Single figure only.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_007",
+      "segment_id": "segment_002",
+      "prompt": "Medium 16:9 indoor home office. The main blue-shirted stick figure looks at a blank notebook with a mildly uneasy face, one hand resting on their chest. Warm desk lamp, simple room. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_008",
+      "segment_id": "segment_002",
+      "prompt": "Medium-wide 16:9 indoor home-office scene. One blue-shirted stick figure sits alone at a desk, staring at a single tall stack of completely blank papers that fills most of the desktop. Their hands rest in their lap and their shoulders lean back in quiet hesitation. Warm desk lamp, sparse room. No text. No labels. No UI. No extra objects on the desk.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_009",
+      "segment_id": "segment_002",
+      "prompt": "Medium 16:9 side-view indoor desk scene. Show exactly one blue-shirted stick figure sitting at a wooden desk, with a single completely blank white page placed directly in front of them. The figure’s chair faces the desk, but their head is turned away from the page and both hands stay clasped in their lap. Sparse plain wall background. No pencil. No extra desk objects. No readable content. No text. No labels. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_010",
+      "segment_id": "segment_002",
+      "prompt": "Medium 16:9 indoor workspace. The main figure sits in front of a simple gray laptop with a blank dark screen, eyebrows slightly raised in uncertainty. No UI. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_011",
+      "segment_id": "segment_002",
+      "prompt": "Wide 16:9 bedroom desk at night. The same figure looks toward a half-open door while an unfinished blank notebook waits under a lamp. The figure is clearly avoiding the desk. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_012",
+      "segment_id": "segment_002",
+      "prompt": "Medium 16:9 living room. The main figure settles into a soft chair with a relieved exhale, while the desk and notebook are visible in the distant background. No text. Single figure only.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_013",
+      "segment_id": "segment_003",
+      "prompt": "Close 16:9 indoor desk scene. The main figure's shoulders drop as they gently push the blank notebook away from the center of the desk. No readable marks. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_014",
+      "segment_id": "segment_003",
+      "prompt": "Medium 16:9 living room. The same blue-shirted figure reclines on a couch with a relaxed face, holding a blank-screen phone at arm's length. No UI. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_015",
+      "segment_id": "segment_003",
+      "prompt": "Wide 16:9 home office. The empty desk chair faces the open blank notebook under a desk lamp while the main figure walks away toward the kitchen doorway. Single figure only. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_016",
+      "segment_id": "segment_003",
+      "prompt": "Medium 16:9 indoor living-room scene. The same blue-shirted stick figure sits alone on a simple couch, leaning back with empty hands and a relaxed expression. Show only the couch, the figure, and a plain wall behind them. No desk. No notebook. No mug. No text. No labels. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_017",
+      "segment_id": "segment_003",
+      "prompt": "Medium 16:9 indoor desk. The figure returns and notices the same blank notebook, their relaxed face shifting to mild worry. No text. No readable content.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_018",
+      "segment_id": "segment_003",
+      "prompt": "Wide 16:9 home office at night. The desk lamp creates a bright pool around the unchanged notebook while the main figure stands at the doorway, small but clear in frame. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_019",
+      "segment_id": "segment_004",
+      "prompt": "Medium 16:9 indoor home office. The main figure steps back from the desk with palms open, while a blank notebook remains in front of the chair. Mild tension, simple props. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_020",
+      "segment_id": "segment_004",
+      "prompt": "Close 16:9 indoor desk view. A small pale cloud-shaped scribble hovers above the blank notebook while the main figure's hand pulls away. No words or labels.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_021",
+      "segment_id": "segment_004",
+      "prompt": "Medium 16:9 hallway scene. The blue-shirted figure walks toward a couch with a visibly relieved expression, leaving the office door open behind them. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_022",
+      "segment_id": "segment_004",
+      "prompt": "Wide 16:9 indoor office later at night. The desk now has a small stack of blank papers beside the notebook, making the same task look heavier. No readable marks. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_023",
+      "segment_id": "segment_004",
+      "prompt": "Close 16:9 desk scene. The main figure grips the edge of the chair while looking at the papers, expression more worried than before. No text. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_024",
+      "segment_id": "segment_004",
+      "prompt": "Wide 16:9 split-room composition inside one home: on the left, the desk and task; on the right, the figure on a couch with a temporary relieved posture. One character only, no duplicate body. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_025",
+      "segment_id": "segment_005",
+      "prompt": "Wide 16:9 indoor desk scene. The main figure sits before a large blank folder and a blank notebook, staring at them as though the next move is unclear. No readable content. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_026",
+      "segment_id": "segment_005",
+      "prompt": "Close 16:9 desk surface. One pencil lies beside a blank sheet with several empty checkboxes drawn only as simple squares, no words or readable marks. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_027",
+      "segment_id": "segment_005",
+      "prompt": "Medium 16:9 indoor home-office scene. Show exactly one blue-shirted stick figure sitting at a desk, staring at a single closed blank folder centered in front of them. Their hands rest in their lap, showing they do not know how to begin. Warm desk lamp. No other desk items. No text. No labels. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_028",
+      "segment_id": "segment_005",
+      "prompt": "Wide 16:9 indoor office. A pale gray fog-like shape sits between the figure and the desk, while the visible task remains a simple blank folder. No words. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_029",
+      "segment_id": "segment_005",
+      "prompt": "Close 16:9 view of the main figure's face behind the blank folder, eyes looking unsure but not distressed. Thick black outlines, simple desk background. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_030",
+      "segment_id": "segment_005",
+      "prompt": "Medium 16:9 indoor desk scene. The figure moves a small blank index card to the center of the desk, creating one clear first action. No readable marks. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_031",
+      "segment_id": "segment_006",
+      "prompt": "Wide 16:9 indoor home office. A tall uneven stack of blank papers and a closed box crowd one side of the desk while the main figure stands still beside the chair. No readable marks. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_032",
+      "segment_id": "segment_006",
+      "prompt": "Medium 16:9 desk scene. The main figure holds both hands near their face, looking overwhelmed by three simple blank folders spread across the desk. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_033",
+      "segment_id": "segment_006",
+      "prompt": "Close 16:9 floor-level view beside a desk. One fallen blank paper rests near the chair leg while the figure's foot stays outside the work area. No readable content. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_034",
+      "segment_id": "segment_006",
+      "prompt": "Wide 16:9 room view. The desk is cluttered with a few simple objects, and the main figure has moved to the far couch, creating obvious distance from the task. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_035",
+      "segment_id": "segment_006",
+      "prompt": "Medium 16:9 couch scene. The same figure reaches for a small remote control instead of looking toward the desk. Blank television screen in background. No UI. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_036",
+      "segment_id": "segment_006",
+      "prompt": "Close 16:9 desk scene. The figure removes all but one blank folder from the desk, leaving a single simple object in the center. No readable marks. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_037",
+      "segment_id": "segment_007",
+      "prompt": "Medium 16:9 indoor desk scene. The main blue-shirted figure looks at a blank sheet and holds a pencil close without touching it, expression cautious. No readable content. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_038",
+      "segment_id": "segment_007",
+      "prompt": "Close 16:9 view of one pencil tip hovering a few millimeters above a blank page. Wooden desk, single hand only. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_039",
+      "segment_id": "segment_007",
+      "prompt": "Wide 16:9 home office. A small framed artwork with an abstract simple star shape hangs behind the desk while the figure looks uncertain at the blank page. No words. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_040",
+      "segment_id": "segment_007",
+      "prompt": "Medium 16:9 indoor home-office scene. Show exactly one blue-shirted stick figure sitting rigidly at a desk, with both hands held still in their lap. A single completely blank page lies centered on the desk in front of them. Their tense posture shows fear of making a mistake. Warm desk lamp. No text. No labels. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_041",
+      "segment_id": "segment_007",
+      "prompt": "Close 16:9 desk scene. The figure gently closes the notebook instead of writing, with a small sighing posture. No readable marks. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_042",
+      "segment_id": "segment_007",
+      "prompt": "Wide 16:9 office doorway. The figure stands outside the workroom holding the closed notebook, looking back toward the empty desk. No text. No labels.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_043",
+      "segment_id": "segment_008",
+      "prompt": "Medium 16:9 indoor desk. The main figure leans over a blank page with an exaggeratedly careful posture, pencil held rigidly above it. No readable marks. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_044",
+      "segment_id": "segment_008",
+      "prompt": "Close 16:9 indoor desk view of a blank paper. A tiny imperfect black curved line appears near the center under the pencil, with no letters or symbols. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_045",
+      "segment_id": "segment_008",
+      "prompt": "Medium 16:9 home office. The main figure notices the tiny imperfect line and recoils slightly, expression concerned but not extreme. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_046",
+      "segment_id": "segment_008",
+      "prompt": "Medium 16:9 indoor desk scene. Show exactly one blue-shirted stick figure seated in front of a single completely blank white page. Their fingertips lightly touch the lower edge of the page, frozen before making the first mark. Sparse room. No pencil. No extra desk objects. No readable content. No text. No labels. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_047",
+      "segment_id": "segment_008",
+      "prompt": "Close 16:9 view of a wastebasket beside the desk containing one crumpled plain white paper, no writing visible. The figure's hand hangs above it. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_048",
+      "segment_id": "segment_008",
+      "prompt": "Medium 16:9 desk scene. The figure draws one loose imperfect circle on a blank sheet and relaxes slightly, accepting a rough start. No text. No readable letters.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_049",
+      "segment_id": "segment_009",
+      "prompt": "Wide 16:9 living room. The main figure sits at a desk beside an open blank notebook while a colorful simple ball rests on the floor nearby, pulling their attention. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_050",
+      "segment_id": "segment_009",
+      "prompt": "Close 16:9 blank notebook and stationary pencil on an indoor desk, while a bright phone sits near the edge with a blank glowing screen. No UI. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_051",
+      "segment_id": "segment_009",
+      "prompt": "Medium 16:9 kitchen scene. The same figure slowly washes one plain cup at a sink, expression neutral and bored. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_052",
+      "segment_id": "segment_009",
+      "prompt": "Wide 16:9 home office. The figure stares at a simple gray laptop with blank dark screen, while sunlit window shadows shift across the wall. No UI. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_053",
+      "segment_id": "segment_009",
+      "prompt": "Medium 16:9 hallway. The figure looks through an open doorway toward friends' distant silhouettes outside, but remains alone indoors. No extra foreground characters. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_054",
+      "segment_id": "segment_009",
+      "prompt": "Close 16:9 desk scene. The main figure taps one finger on the desk beside the blank notebook, clearly restless. No readable content. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_055",
+      "segment_id": "segment_010",
+      "prompt": "Wide 16:9 morning kitchen table. The main blue-shirted figure sits upright with a blank notebook and a simple cup, soft morning light. Calm focus. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_056",
+      "segment_id": "segment_010",
+      "prompt": "Medium 16:9 evening home office. The same figure slumps in the desk chair beside the same notebook, lamp light and darker window. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_057",
+      "segment_id": "segment_010",
+      "prompt": "Medium 16:9 evening kitchen-table scene. Show exactly one blue-shirted stick figure sitting alone at a table with their forehead resting on one hand. Their shoulders slump with visible tiredness. Dim warm room light and one dark window behind them. No food. No drink. No extra objects. No text. No labels. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_058",
+      "segment_id": "segment_010",
+      "prompt": "Wide 16:9 indoor desk. The main figure is surrounded only by three small plain objects: a notebook, a cup, and a phone, yet looks mentally tired. No text. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_059",
+      "segment_id": "segment_010",
+      "prompt": "Medium 16:9 home office. The figure gently rubs their eyes while the closed laptop and blank notebook wait on the desk. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_060",
+      "segment_id": "segment_010",
+      "prompt": "Close 16:9 bedside table. A small analog clock and a dark sleeping mask rest beside a closed notebook, with no readable time. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_061",
+      "segment_id": "segment_011",
+      "prompt": "Close 16:9 indoor desk scene. A hand holds a dark phone with a blank bright screen above a blank notebook. No UI. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_062",
+      "segment_id": "segment_011",
+      "prompt": "Medium 16:9 home office. The main figure leans toward the phone while the desk chair is turned away from the notebook. No text. Single figure only.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_063",
+      "segment_id": "segment_011",
+      "prompt": "Wide 16:9 couch scene. The same figure has sunk into the couch, phone held close, while a small desk lamp glows in the distant work area. No UI. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_064",
+      "segment_id": "segment_011",
+      "prompt": "Close 16:9 indoor desk phone scene. One finger is mid-swipe across an empty glowing screen; no icons, no buttons, no readable content. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_065",
+      "segment_id": "segment_011",
+      "prompt": "Medium 16:9 indoor desk. The phone now rests between the figure and the notebook like a barrier, while the figure looks at it instead of the task. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_066",
+      "segment_id": "segment_011",
+      "prompt": "Wide 16:9 evening room. A wall clock has visibly shifted position from high to low shadow, while the same figure remains on the couch with the phone. No readable time. No UI.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_067",
+      "segment_id": "segment_012",
+      "prompt": "Medium 16:9 kitchen scene. The main figure carefully aligns three plain cups on a counter while a blank notebook is visible through the open doorway. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_068",
+      "segment_id": "segment_012",
+      "prompt": "Wide 16:9 home office. The figure sorts empty folders into a neat stack while one open blank notebook sits untouched at the edge of the desk. No readable marks.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_069",
+      "segment_id": "segment_012",
+      "prompt": "Close 16:9 desk scene. A hand moves one blank paperclip tray into perfect alignment, while the pencil remains unused. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_070",
+      "segment_id": "segment_012",
+      "prompt": "Medium 16:9 indoor desk. The main figure answers an old-style desk phone with a blank display, while the important notebook is pushed aside. No text. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_071",
+      "segment_id": "segment_012",
+      "prompt": "Wide 16:9 room view. The desk is now very tidy, but the notebook is still blank and centered under the lamp. The figure stands proudly beside the tidy desk. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_072",
+      "segment_id": "segment_012",
+      "prompt": "Close 16:9 indoor desk notebook scene. The blank page remains untouched, with one pencil laid neatly across it. No readable content. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_073",
+      "segment_id": "segment_013",
+      "prompt": "Medium 16:9 indoor desk scene. The main figure looks down at the unfinished blank notebook with shoulders rounded, showing guilt without exaggerated distress. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_074",
+      "segment_id": "segment_013",
+      "prompt": "Medium 16:9 indoor desk scene. Show exactly one blue-shirted stick figure sitting with rounded shoulders, looking downward with both hands held together in their lap. A single closed blank notebook rests on the desk in front of them. Warm desk lamp. No scribbles. No text. No labels. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_075",
+      "segment_id": "segment_013",
+      "prompt": "Wide 16:9 evening home office. The task desk appears farther away as the figure stands near the room entrance, hesitant to approach. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_076",
+      "segment_id": "segment_013",
+      "prompt": "Medium 16:9 desk. The figure places both hands over their face for a moment, while the notebook remains open and blank. No text. Single figure only.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_077",
+      "segment_id": "segment_013",
+      "prompt": "Close 16:9 indoor desk scene. One hand rests beside the open blank notebook while the main figure's shoulders are visible in a slumped posture at the desk edge, showing quiet guilt without exaggerated distress. Wooden desk surface only. No readable marks. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_078",
+      "segment_id": "segment_013",
+      "prompt": "Medium 16:9 home office. The figure takes one slow breath with hand on chest, looking toward the notebook again. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_079",
+      "segment_id": "segment_014",
+      "prompt": "Wide 16:9 home office at night. A large round wall clock sits near the desk, and the main figure suddenly leans forward toward the blank notebook with urgent posture. No readable time. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_080",
+      "segment_id": "segment_014",
+      "prompt": "Close 16:9 desk scene. The figure's pencil finally touches the blank page, creating only loose unreadable lines. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_081",
+      "segment_id": "segment_014",
+      "prompt": "Medium 16:9 indoor desk. Several plain papers are spread around the notebook as the main figure works quickly, focused expression. No readable content. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_082",
+      "segment_id": "segment_014",
+      "prompt": "Wide 16:9 night window scene. The desk lamp is bright against a dark blue window while the figure continues working at the desk. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_083",
+      "segment_id": "segment_014",
+      "prompt": "Close 16:9 coffee mug beside a blank notebook and a moving pencil hand, indoor desk surface. No logo. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_084",
+      "segment_id": "segment_014",
+      "prompt": "Medium 16:9 morning desk. The figure slumps over the chair after the urgent work, while a few plain papers remain on the desk. No readable writing. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_085",
+      "segment_id": "segment_015",
+      "prompt": "Wide 16:9 indoor home office. The main figure stands beside the desk chair with one hand on the chair back, paused just before sitting down. An open blank notebook and pencil wait on the wooden desk. This is one frozen moment between avoiding and beginning. No readable marks. No text. Single figure only.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_086",
+      "segment_id": "segment_015",
+      "prompt": "Close 16:9 indoor wooden desk scene. One hand grips the top of a desk chair back in the foreground, while an open flat blank notebook and a pencil rest clearly on the wooden desk beside it. Show one frozen moment before sitting down to begin. No readable marks. No text. Single figure only.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_087",
+      "segment_id": "segment_015",
+      "prompt": "Medium 16:9 hallway-to-office doorway. The figure peers into the home office where the desk lamp is on, reluctant but curious. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_088",
+      "segment_id": "segment_015",
+      "prompt": "Close 16:9 indoor wooden desk scene. A flat spiral notebook lies open to the first clean blank page, with one hand resting beside it and a pencil nearby. The notebook is clearly flat on the desk, not upright. No readable marks. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_089",
+      "segment_id": "segment_015",
+      "prompt": "Medium 16:9 indoor desk. The figure places both feet under the desk and sits upright, posture changing from hesitant to ready. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_090",
+      "segment_id": "segment_015",
+      "prompt": "Wide 16:9 home office. The first pencil mark appears on the blank page as the figure leans in calmly; the rest of the room stays sparse. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_091",
+      "segment_id": "segment_016",
+      "prompt": "Medium 16:9 indoor desk. The main figure places one blank notebook directly in front of the chair and moves every other object aside. No readable marks. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_092",
+      "segment_id": "segment_016",
+      "prompt": "Close 16:9 indoor wooden desk scene. One blank notebook is already open flat on the desk, and one hand places a pencil beside the first clean blank page as the next tiny action. No readable marks. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_093",
+      "segment_id": "segment_016",
+      "prompt": "Medium 16:9 kitchen table. The figure sets one plain plate and one empty bowl beside a recipe book that is closed with no visible title. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_094",
+      "segment_id": "segment_016",
+      "prompt": "Close 16:9 indoor entryway floor scene. One hand places a pair of simple walking shoes neatly beside a small dark mat near the doorway. Focus on the shoes, mat, and hand only. No extra furniture. No text. No labels.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_095",
+      "segment_id": "segment_016",
+      "prompt": "Medium 16:9 desk. One rough unreadable line is written at the top of a blank page, with no words or letters. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_096",
+      "segment_id": "segment_016",
+      "prompt": "Wide 16:9 home office. The figure smiles gently at the small completed setup: open notebook, pencil, and cleared desk. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_097",
+      "segment_id": "segment_017",
+      "prompt": "Close 16:9 indoor desk. A small analog timer with no readable numbers sits beside the open blank notebook, while the main figure reaches for the pencil. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_098",
+      "segment_id": "segment_017",
+      "prompt": "Medium 16:9 home office. The figure commits to one tiny action: drawing a single rough underline-like stroke on a blank sheet, no letters. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_099",
+      "segment_id": "segment_017",
+      "prompt": "Wide 16:9 indoor kitchen. The figure washes exactly one plain bowl at a sink, with no other dishes visible. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_100",
+      "segment_id": "segment_017",
+      "prompt": "Medium 16:9 indoor bookshelf scene. Show exactly one blue-shirted stick figure standing beside a simple wooden bookshelf, holding one plain closed book at chest height with both hands. The bookshelf has only two other plain books remaining on it. The figure has just chosen one book as the first small action. Plain wall background. No readable title. No text. No labels. No UI. No floor clutter.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_101",
+      "segment_id": "segment_017",
+      "prompt": "Medium 16:9 desk. The figure adds one small dot and one short line to a blank page, still no readable content. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_102",
+      "segment_id": "segment_017",
+      "prompt": "Wide 16:9 home office. The figure is now seated comfortably, pencil moving over the page with a calmer expression than before. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_103",
+      "segment_id": "segment_018",
+      "prompt": "Wide 16:9 evening desk setup. The main figure places a plain notebook and pencil on a cleared wooden desk before sitting down. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_104",
+      "segment_id": "segment_018",
+      "prompt": "Close 16:9 indoor desk. One desk lamp is switched on by the figure's hand, lighting the blank notebook. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_105",
+      "segment_id": "segment_018",
+      "prompt": "Medium 16:9 entryway. The figure hangs a simple blue bag on a hook next to the walking shoes, preparing for tomorrow. No labels. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_106",
+      "segment_id": "segment_018",
+      "prompt": "Wide 16:9 kitchen counter. The figure places one empty glass and one whole fruit in a clear spot for the morning. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_107",
+      "segment_id": "segment_018",
+      "prompt": "Medium 16:9 home office. The desk contains only the exact tools needed: blank notebook, pencil, and one plain cup. The figure looks ready. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_108",
+      "segment_id": "segment_018",
+      "prompt": "Close 16:9 desk edge. A small stack of unrelated objects has been moved into a closed drawer by the figure's hand, leaving space clear. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_109",
+      "segment_id": "segment_019",
+      "prompt": "Medium 16:9 home office. The main figure places a dark phone on a shelf across the room from the desk, blank screen facing down. No UI. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_110",
+      "segment_id": "segment_019",
+      "prompt": "Close 16:9 desk scene. The figure closes a simple gray laptop with a blank dark screen and turns it away from the notebook. No UI. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_111",
+      "segment_id": "segment_019",
+      "prompt": "Wide 16:9 indoor desk. The main figure sits facing the notebook while the phone is visibly far away on a separate side table. No text. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_112",
+      "segment_id": "segment_019",
+      "prompt": "Medium 16:9 doorway scene. The figure gently closes the door to the noisy living room, making the desk space quieter. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_113",
+      "segment_id": "segment_019",
+      "prompt": "Close 16:9 indoor wooden desk scene. One hand places a small plain remote control inside an open desk drawer, with the drawer already pulled out. Show one frozen moment only. No extra hands. No text. No labels.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_114",
+      "segment_id": "segment_019",
+      "prompt": "Wide 16:9 home office. The figure writes on a blank page with the cleared desk and distant phone shelf both visible. No readable content. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_115",
+      "segment_id": "segment_020",
+      "prompt": "Medium 16:9 indoor desk. The main figure pauses with hand on chest and looks at the blank notebook, expression thoughtful rather than upset. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_116",
+      "segment_id": "segment_020",
+      "prompt": "Close 16:9 indoor wooden desk scene. A small pale gray cloud-shaped scribble rests on the desk beside an open blank notebook, while only the main figure's hand and lower arm are visible nearby in a calm still posture. Notebook page must stay blank with no readable marks. No words. No labels.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_117",
+      "segment_id": "segment_020",
+      "prompt": "Medium 16:9 mirror scene. The figure sees a mildly nervous face in a simple wall mirror, holding a pencil. No text. Single reflection only.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_118",
+      "segment_id": "segment_020",
+      "prompt": "Close 16:9 indoor wooden desk scene. One hand places a small blank index card flat beside an open spiral notebook lying flat on the desk. The notebook page must stay blank with no readable marks. Show only the desk surface, card, notebook, and hand. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_119",
+      "segment_id": "segment_020",
+      "prompt": "Medium 16:9 indoor desk. The figure takes one slow breath, then places the pencil tip on the page. No text. No readable content.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_120",
+      "segment_id": "segment_021",
+      "prompt": "Medium 16:9 home office. The main figure sits beside the blank notebook with a gentle hand on their own shoulder, calm and supportive posture. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_121",
+      "segment_id": "segment_021",
+      "prompt": "Close 16:9 desk. The figure wipes away a small gray scribble cloud from the table surface with one hand, leaving the notebook visible. No words. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_122",
+      "segment_id": "segment_021",
+      "prompt": "Wide 16:9 indoor desk. The figure moves the large blank folder away and leaves only one small blank page in front of them. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_123",
+      "segment_id": "segment_021",
+      "prompt": "Medium 16:9 indoor desk chair scene. The figure sits upright again with a softer relaxed face, holding the pencil loosely. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_124",
+      "segment_id": "segment_021",
+      "prompt": "Close 16:9 indoor desk notebook. A single loose mark appears on the blank page, showing a restart without perfection. No readable writing. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_125",
+      "segment_id": "segment_021",
+      "prompt": "Wide 16:9 warm home office. The figure looks calmly at the simple first mark, desk lamp glowing, no clutter or pressure. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_126",
+      "segment_id": "segment_022",
+      "prompt": "Close 16:9 indoor desk. The main figure draws one small non-letter line on a blank page, pencil hand steady. No readable content. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_127",
+      "segment_id": "segment_022",
+      "prompt": "Medium 16:9 home office. The figure adds a second small mark to the same page with a more focused expression. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_128",
+      "segment_id": "segment_022",
+      "prompt": "Wide 16:9 indoor desk. The figure now sits naturally at work, while the once-distant phone remains on the far shelf. No text. No UI.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_129",
+      "segment_id": "segment_022",
+      "prompt": "Close 16:9 desk. A small stack of plain completed pages is visible beside the still-open notebook, with no readable writing. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_130",
+      "segment_id": "segment_022",
+      "prompt": "Medium 16:9 hallway. The figure walks past the couch toward the office instead of sitting down, carrying one blank notebook. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_131",
+      "segment_id": "segment_022",
+      "prompt": "Wide 16:9 home office. The figure leans forward with gentle momentum, pencil moving, simple bright workspace. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 3
+    },
+    {
+      "beat_id": "beat_132",
+      "segment_id": "segment_023",
+      "prompt": "Medium 16:9 indoor desk. The main figure notices the phone in their hand and gently sets it face down beside the desk, returning attention to the notebook. No UI. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_133",
+      "segment_id": "segment_023",
+      "prompt": "Wide 16:9 home office. The figure re-enters the desk chair after a short pause, open notebook waiting under the lamp. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_134",
+      "segment_id": "segment_023",
+      "prompt": "Close 16:9 desk. One hand moves a blank index card to the center, choosing a smaller next step. No readable marks. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_135",
+      "segment_id": "segment_023",
+      "prompt": "Medium 16:9 kitchen table. The figure begins one small task by placing one whole fruit into a bowl, rather than cleaning the whole kitchen. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_136",
+      "segment_id": "segment_023",
+      "prompt": "Wide 16:9 evening home office. The figure calmly resumes writing on a blank page with a relaxed expression, showing a return rather than a perfect streak. No text.",
+      "minimum_duration_frames": 30,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_137",
+      "segment_id": "segment_024",
+      "prompt": "Wide 16:9 indoor home office. The main blue-shirted stick figure stands at the desk with one clear blank notebook, one pencil, and a distant phone shelf, looking capable and calm. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_138",
+      "segment_id": "segment_024",
+      "prompt": "Close 16:9 desk surface. The figure's hand reaches toward the pencil while the blank notebook is already open, making the first move easy. No readable content. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 1
+    },
+    {
+      "beat_id": "beat_139",
+      "segment_id": "segment_024",
+      "prompt": "Medium 16:9 home office. The figure takes a small first pencil stroke on the blank page, relaxed face and simple warm light. No text.",
+      "minimum_duration_frames": 24,
+      "timing_weight": 2
+    },
+    {
+      "beat_id": "beat_140",
+      "segment_id": "segment_024",
+      "prompt": "Wide 16:9 indoor home office final scene. The main blue-shirted stick figure sits naturally at a wooden desk, making a small pencil mark on an open blank notebook while one simple finished page rests beside it. A dark phone sits far away on a shelf in the background, out of reach. Warm desk lamp, quiet room, calm capable expression, one clear working moment. No readable writing. No text. No extra characters.",
+      "minimum_duration_frames": 36,
+      "timing_weight": 3
+    }
+  ]
+}
