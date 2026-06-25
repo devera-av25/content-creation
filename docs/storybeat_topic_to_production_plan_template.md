@@ -165,7 +165,6 @@ Use this exact structure:
 
 ```json
 "image_generation": {
-  "model": "gemini-2.5-flash-image",
   "reference_image_path": "references/handdrawn_stick_figure_style.png",
   "reference_image_mime_type": "image/png",
   "person_generation": "ALLOW_ADULT",
@@ -249,6 +248,23 @@ Treat narration splitting as a pacing tool, not a 1:1 beat rule.
 - Avoid more than `8` beats for one sub-segment unless it is intentionally long and varied.
 - Example: `You know the task matters.` might use `1` or `2` beats.
 - Example: `You know delaying it will make things worse.` might use `2` or `3` beats.
+
+Visual prompt quality checklist:
+
+- Each prompt must describe one frozen frame, not a motion sequence over time.
+- Each prompt must name a concrete setting such as `indoor desk`, `kitchen
+  sink`, `bedroom`, `couch`, `hallway`, or `outdoor sidewalk`.
+- Replace vague phrases such as `next tool`, `simple setup`, `small work step`,
+  `brief walk`, `easy defined task`, and `small detour` with exact visible
+  props and one specific action.
+- For close shots, name the exact visible object and surface.
+- For movement, show a single frozen moment and include `single figure only` or
+  `no duplicate bodies`.
+- For books, papers, forms, notebooks, laptops, screens, documents, or task
+  cards, require blank shapes and no readable marks.
+- For indoor work scenes, anchor the prompt with `indoor`, `desk`, `table`,
+  `counter`, or another concrete location, and explicitly forbid outdoor ground
+  when it would be wrong.
 - Example: `Yet somehow, you still put it off.` might use `1` or `2` beats.
 - Lower `minimum_duration_frames` when you want brisker pacing.
 - Raise `minimum_duration_frames` only for important reveals, emotional holds, or final takeaways.
@@ -274,7 +290,6 @@ Treat narration splitting as a pacing tool, not a 1:1 beat rule.
     "thumbnail_prompt": ""
   },
   "image_generation": {
-    "model": "gemini-2.5-flash-image",
     "reference_image_path": "references/handdrawn_stick_figure_style.png",
     "reference_image_mime_type": "image/png",
     "person_generation": "ALLOW_ADULT",

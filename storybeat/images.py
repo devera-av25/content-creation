@@ -96,6 +96,23 @@ def build_image_config(plan: dict[str, Any]) -> Any:
     )
 
 
+def build_manual_image_config() -> Any:
+    from google.genai import types
+
+    return types.GenerateContentConfig(
+        image_config=types.ImageConfig(
+            aspect_ratio=os.environ.get("MANUAL_IMAGE_ASPECT_RATIO", "16:9"),
+            image_size=os.environ.get("IMAGE_SIZE"),
+            person_generation=normalize_person_generation(os.environ.get("PERSON_GENERATION")),
+        ),
+        response_modalities=["IMAGE"],
+        system_instruction=[STYLE_LOCK_PROMPT.rstrip()],
+        temperature=_optional_float(os.environ.get("IMAGE_TEMPERATURE")),
+        top_p=_optional_float(os.environ.get("IMAGE_TOP_P")),
+        candidate_count=_optional_int(os.environ.get("IMAGE_CANDIDATE_COUNT")),
+    )
+
+
 def select_visual_beats(
     plan: dict[str, Any],
     beat_id: str | None,
@@ -148,7 +165,9 @@ def generate_one_image(
 
     image_generation = plan["image_generation"]
     config = build_image_config(plan)
-    model_name = os.environ.get("IMAGE_MODEL") or image_generation["model"]
+    model_name = os.environ.get("REALTIME_MODEL_ID")
+    if not model_name:
+        raise SystemExit("REALTIME_MODEL_ID must be set for live image generation.")
     contents = [
         types.Content(
             role="user",
@@ -188,6 +207,51 @@ def generate_one_image(
     raise RuntimeError("The image response did not contain inline image data.")
 
 
+def generate_manual_image(
+    client: Any,
+    *,
+    reference_part: Any,
+    prompt: str,
+    output_path: Path,
+) -> Path:
+    from google.genai import types
+
+    model_name = os.environ.get("MANUAL_REALTIME_MODEL_ID") or os.environ.get("REALTIME_MODEL_ID")
+    if not model_name:
+        raise SystemExit("MANUAL_REALTIME_MODEL_ID must be set for manual image generation.")
+
+    contents = [
+        types.Content(
+            role="user",
+            parts=[
+                reference_part,
+                types.Part.from_text(text=build_image_prompt(prompt)),
+            ],
+        )
+    ]
+    config = build_manual_image_config()
+
+    for chunk in client.models.generate_content_stream(
+        model=model_name,
+        contents=contents,
+        config=config,
+    ):
+        if not chunk.parts:
+            continue
+        for part in chunk.parts:
+            if part.inline_data and part.inline_data.data:
+                extension = mimetypes.guess_extension(part.inline_data.mime_type) or ".png"
+                saved_path = output_path.with_suffix(extension)
+                saved_path.parent.mkdir(parents=True, exist_ok=True)
+                saved_path.write_bytes(part.inline_data.data)
+                print(f"Saved: {saved_path}")
+                return saved_path
+            if part.text:
+                print(part.text)
+
+    raise RuntimeError("The image response did not contain inline image data.")
+
+
 def compute_timestamped_filename(
     beat_id: str,
     cursor_frames: int,
@@ -204,7 +268,17 @@ def _env_or(key: str, default: str) -> str:
     return os.environ.get(key, default)
 
 
+def _required_env(key: str) -> str:
+    value = os.environ.get(key)
+    if not value:
+        raise SystemExit(f"{key} must be set.")
+    return value
+
+
 def get_config() -> dict[str, Any]:
+    model_id = os.environ.get("BATCH_MODEL_ID")
+    if not model_id:
+        raise SystemExit("BATCH_MODEL_ID must be set.")
     return {
         "project_id": _env_or("GCP_PROJECT_ID", "starlit-road-500205-h1"),
         "region": _env_or("GCP_REGION", "us-central1"),
@@ -212,7 +286,7 @@ def get_config() -> dict[str, Any]:
         "reference_prefix": _env_or("GCS_REFERENCE_PREFIX", "batch-references"),
         "jsonl_prefix": _env_or("GCS_JSONL_PREFIX", "batch-jsonl"),
         "result_prefix": _env_or("GCS_RESULT_PREFIX", "batch-results"),
-        "model_id": _env_or("IMAGE_MODEL", _env_or("BATCH_MODEL_ID", "gemini-3.1-flash-image")),
+        "model_id": model_id,
         "poll_interval": int(_env_or("BATCH_JOB_POLL_INTERVAL", "60")),
         "timeout_hours": int(_env_or("BATCH_JOB_TIMEOUT_HOURS", "2")),
     }

@@ -180,7 +180,6 @@ In Generate Mode, return exactly one JSON object with this top-level shape:
     "thumbnail_prompt": ""
   },
   "image_generation": {
-    "model": "gemini-2.5-flash-image",
     "reference_image_path": "references/handdrawn_stick_figure_style.png",
     "reference_image_mime_type": "image/png",
     "response_modalities": ["IMAGE"],
@@ -573,8 +572,6 @@ prompt repeats the marker and defining traits.
 
 ## Narration Rules
 
-The `image_generation.model` value should match the locally configured image model string. If `gemini-2.5-flash-image` is not available in the local environment, update the model string in this instruction before generating plans.
-
 Use Google Cloud Text-to-Speech for narration unless the local Storybeat code is
 explicitly changed to another provider. Keep the `tts_generation` object in the
 same top-level location shown in the schema. Do not introduce `video_reels` or
@@ -624,6 +621,22 @@ Every visual beat must:
 - Reference an existing `segment_id`.
 - Use concrete, literal image prompts.
 - Include only one dominant scene or action.
+- Describe one frozen frame, not a sequence of movement over time.
+- Name the setting in every prompt, such as `indoor desk`, `kitchen sink`,
+  `bedroom`, `couch`, `hallway`, or `outdoor sidewalk`.
+- Name the exact visible objects that carry the idea. Do not use vague phrases
+  such as `next tool`, `simple setup`, `small work step`, `brief walk`,
+  `easy defined task`, or `small detour`.
+- For close shots, name the exact visible object and surface, such as `one hand
+  above a blank page on a wooden desk`.
+- For movement, show one frozen moment and add `single figure only` or `no
+  duplicate bodies`.
+- For books, papers, forms, notebooks, laptops, screens, documents, or task
+  cards, require `blank`, `no readable marks`, `no readable content`, or `no
+  text`.
+- For indoor work scenes, explicitly anchor the setting with `indoor`, `desk`,
+  `table`, `counter`, or another concrete location, and forbid outdoor ground
+  when it would be wrong.
 - Prefer `You` for direct, viewer-addressed scenes when that fits the topic.
 - Otherwise prefer natural recurring labels such as `the same character`, `the main character`, or `the person` when there is only one subject.
 - Use placeholder-like recurring markers only when you truly need cross-beat character consistency, such as in a multi-character scene or when the plan must distinguish several recurring people.

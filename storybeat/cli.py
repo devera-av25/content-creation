@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import uuid
 from pathlib import Path
@@ -13,6 +14,7 @@ from .images import (
     download_and_extract,
     ensure_reference_uploaded,
     generate_one_image,
+    generate_manual_image,
     get_config,
     poll_job,
     select_visual_beats,
@@ -25,6 +27,8 @@ from .paths import default_render_output_for_timeline, paths_for_plan_from_cwd
 from .plans import load_plan
 from .render import render_video
 from .timeline import resolve_timeline
+
+MANUAL_REFERENCE_IMAGE_PATH = Path(__file__).resolve().parents[1] / "references" / "handdrawn_stick_figure_style.png"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -43,6 +47,11 @@ def build_parser() -> argparse.ArgumentParser:
     images.add_argument("--beat-id", type=str, default=None)
     images.add_argument("--thumbnail-only", action="store_true")
     images.add_argument("--overwrite", action="store_true")
+
+    manual = subparsers.add_parser("prompt-image", help="Generate one image from a manual prompt.")
+    manual.add_argument("--prompt", type=str, required=True)
+    manual.add_argument("--output", type=Path, required=True)
+    manual.add_argument("--overwrite", action="store_true")
 
     batch = subparsers.add_parser("batch-images", help="Generate images with Vertex AI batch prediction.")
     batch.add_argument("--plan", type=Path, required=True)
@@ -70,6 +79,7 @@ def build_parser() -> argparse.ArgumentParser:
     render = subparsers.add_parser("render", help="Render an MP4 from a resolved timeline.")
     render.add_argument("--timeline", type=Path, required=True)
     render.add_argument("--output", type=Path, default=None)
+    render.add_argument("--segment-dir", type=Path, default=None)
     render.add_argument("--keep-temp", action="store_true")
 
     run = subparsers.add_parser("run", help="Run images, audio, timeline, and optional render.")
@@ -191,6 +201,42 @@ def run_vertex_images(args: argparse.Namespace) -> int:
 
     save_json(assets_manifest, manifest)
     print(f"Updated assets manifest: {assets_manifest}")
+    return 0
+
+
+def run_prompt_image(args: argparse.Namespace) -> int:
+    load_dotenv()
+    output_path = args.output
+    if output_path.exists() and not args.overwrite:
+        raise SystemExit(f"Output file already exists: {output_path}")
+
+    from google import genai
+    from google.genai import types
+
+    reference_path = MANUAL_REFERENCE_IMAGE_PATH
+    if not reference_path.is_file():
+        raise SystemExit(f"Reference image not found: {reference_path}")
+    reference_part = types.Part.from_bytes(
+        mime_type="image/png",
+        data=reference_path.read_bytes(),
+    )
+    api_key = os.environ.get("GOOGLE_CLOUD_API_KEY") or os.environ.get("GEMINI_API_KEY")
+    if api_key:
+        client = genai.Client(vertexai=True, api_key=api_key)
+    else:
+        cfg = get_config()
+        client = genai.Client(
+            vertexai=True,
+            project=cfg["project_id"],
+            location=cfg["region"],
+        )
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    generate_manual_image(
+        client,
+        reference_part=reference_part,
+        prompt=args.prompt,
+        output_path=output_path,
+    )
     return 0
 
 
@@ -354,7 +400,13 @@ def run_timeline(args: argparse.Namespace) -> int:
 def run_render(args: argparse.Namespace) -> int:
     timeline = load_json(args.timeline)
     output = args.output or default_render_output_for_timeline(args.timeline)
-    render_video(timeline, args.timeline, output, keep_temp=args.keep_temp)
+    render_video(
+        timeline,
+        args.timeline,
+        output,
+        keep_temp=args.keep_temp,
+        segment_dir=args.segment_dir,
+    )
     return 0
 
 
@@ -416,6 +468,7 @@ def main(argv: list[str] | None = None) -> int:
     handlers = {
         "vertex-images": run_vertex_images,
         "batch-images": run_batch_images,
+        "prompt-image": run_prompt_image,
         "audio": run_audio,
         "timeline": run_timeline,
         "render": run_render,

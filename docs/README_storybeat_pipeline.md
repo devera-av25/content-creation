@@ -67,7 +67,8 @@ If you want to run image generation directly, use one of these explicit modes:
 export GCP_PROJECT_ID="your-project-id"
 export GCP_REGION="us-central1"
 export GCS_BUCKET_NAME="your-bucket-name"
-export IMAGE_MODEL="gemini-2.5-flash-image"
+export REALTIME_MODEL_ID="gemini-2.5-flash-image"
+export BATCH_MODEL_ID="gemini-2.5-flash-image"
 export TTS_VOICE_NAME="fil-PH-Standard-A"
 export TTS_LANGUAGE_CODE="fil-PH"
 
