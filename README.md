@@ -1,25 +1,15 @@
 # Storybeat Pipeline
 
-Storybeat generates images, narration audio, timelines, and optional video
-renders from a plan file. It also supports one-off manual image generation
-that does not use a plan.
+Storybeat turns a plan JSON into generated images, narration audio, a resolved
+timeline, and optionally a final MP4.
 
-Use the command format:
+Use commands from the project root:
 
 ```bash
 python -m storybeat <command>
 ```
 
-## What Lives Where
-
-- Put plan files in `input/`, for example `input/plan_100000.json`
-- Storybeat writes outputs to `output/<plan_id>/`
-- Manual prompt images are written wherever you point `--output`, but the
-  examples below use `output/manual_generation/`
-- The built-in style reference image lives at
-  `references/handdrawn_stick_figure_style.png`
-
-## First-Time Setup
+## Quick Start
 
 1. Install dependencies:
 
@@ -27,7 +17,7 @@ python -m storybeat <command>
 pip install -r requirements.txt
 ```
 
-2. Create a `.env` file in the project root with these required values:
+2. Add a `.env` file:
 
 ```text
 GCP_PROJECT_ID=your-project-id
@@ -41,248 +31,210 @@ TTS_LANGUAGE_CODE=your-language-code
 GOOGLE_CLOUD_API_KEY=optional-api-key-for-manual-prompt-image
 ```
 
-3. Confirm the project also has the reference image file:
+3. Confirm the style reference exists:
 
 ```text
 references/handdrawn_stick_figure_style.png
 ```
 
-4. If you plan to render video, install `ffmpeg`.
+4. Install `ffmpeg` if you want MP4 rendering.
 
-## Which Command Should I Run?
+## Most Common Runs
+
+### Full Pipeline With Final Video
+
+```bash
+python -m storybeat run \
+  --plan input/plan_s100005.json \
+  --generate-thumbnail \
+  --video-output output/plan_s100005/final_video.mp4
+```
+
+### Full Pipeline With Tuned Missing-Image Retry
+
+```bash
+python -m storybeat run \
+  --plan input/plan_s100005.json \
+  --generate-thumbnail \
+  --missing-image-retry-attempts 5 \
+  --missing-image-retry-delay-seconds 90 \
+  --video-output output/plan_s100005/final_video.mp4
+```
+
+### Full Pipeline Without Rendering
+
+```bash
+python -m storybeat run \
+  --plan input/plan_s100005.json \
+  --generate-thumbnail
+```
+
+### Use Live Image Generation Instead Of Batch
+
+```bash
+python -m storybeat run \
+  --plan input/plan_s100005.json \
+  --generate-thumbnail \
+  --image-mode vertex \
+  --video-output output/plan_s100005/final_video.mp4
+```
+
+### Disable Missing-Image Retry
+
+```bash
+python -m storybeat run \
+  --plan input/plan_s100005.json \
+  --generate-thumbnail \
+  --no-retry-missing-images \
+  --video-output output/plan_s100005/final_video.mp4
+```
+
+Missing-image retry note:
+- `run` uses batch image generation by default.
+- If batch misses a beat image, `run` retries missing beats with live Vertex generation.
+- Retry defaults are `4` attempts and `60s` initial delay, doubling each retry.
+- `--no-retry-missing-images` disables this fallback.
+
+## Step-by-Step Commands
+
+Use these when you want to run or repair one part of the pipeline.
 
 | Goal | Command |
 | --- | --- |
-| Generate one manual image from a typed prompt | `python -m storybeat prompt-image --prompt "..." --output output/manual_generation/example.png` |
-| Generate plan-based images for all beats | `python -m storybeat vertex-images --plan input/plan_100000.json` |
-| Generate plan-based images using batch prediction | `python -m storybeat batch-images --plan input/plan_100000.json` |
-| Generate narration audio | `python -m storybeat audio --plan input/plan_100000.json` |
-| Resolve the timeline | `python -m storybeat timeline --plan input/plan_100000.json` |
-| Render the final MP4 | `python -m storybeat render --timeline output/plan_100000/manifests/resolved_timeline.json` |
-| Run the common end-to-end flow | `python -m storybeat run --plan input/plan_100000.json` |
+| Batch images only | `python -m storybeat batch-images --plan input/plan_s100005.json --generate-thumbnail` |
+| Live images only | `python -m storybeat vertex-images --plan input/plan_s100005.json --generate-thumbnail` |
+| One beat only | `python -m storybeat vertex-images --plan input/plan_s100005.json --beat-id beat_004` |
+| Thumbnail only | `python -m storybeat vertex-images --plan input/plan_s100005.json --thumbnail-only` |
+| Audio only | `python -m storybeat audio --plan input/plan_s100005.json` |
+| Timeline only | `python -m storybeat timeline --plan input/plan_s100005.json` |
+| Render only | `python -m storybeat render --timeline output/plan_s100005/manifests/resolved_timeline.json` |
+| Manual prompt image | `python -m storybeat prompt-image --prompt "A simple stick figure at a desk" --output output/manual_generation/example.png` |
 
-## Scenario Guide
+### Segment Exports
 
-### 1. I want to make one image from my own prompt
-
-Use `prompt-image`. This does not use a plan file.
-
-```bash
-python -m storybeat prompt-image \
-  --prompt "A stick-figure artist walking toward a table and chair" \
-  --output output/manual_generation/walking_to_table.png
-```
-
-What it needs:
-- `MANUAL_REALTIME_MODEL_ID` in `.env`
-- `GOOGLE_CLOUD_API_KEY` in `.env` if you want the manual path to use API-key auth
-- the reference image at `references/handdrawn_stick_figure_style.png`
-
-What it creates:
-- `output/manual_generation/walking_to_table.png`
-
-Common mistakes:
-- Missing `--output` means the command will fail
-- Missing `MANUAL_REALTIME_MODEL_ID` means the command will fail
-- If the output file already exists, the command will refuse to overwrite it unless you pass `--overwrite`
-
-### 2. I want to generate images from a plan
-
-Use `vertex-images` for online generation.
+Render the final video and one clip per narration segment:
 
 ```bash
-python -m storybeat vertex-images \
-  --plan input/plan_100000.json \
-  --generate-thumbnail
+python -m storybeat run \
+  --plan input/plan_s100005.json \
+  --generate-thumbnail \
+  --video-output output/plan_s100005/final_video.mp4 \
+  --segment-dir output/plan_s100005/segments
 ```
 
-What it needs:
-- a plan file such as `input/plan_100000.json`
-- `REALTIME_MODEL_ID` in `.env`
-- the reference image path named in the plan
+Or render segments from an existing timeline:
 
-What it creates:
-- `output/plan_100000/images/`
-- `output/plan_100000/manifests/generated_assets.json`
+```bash
+python -m storybeat render \
+  --timeline output/plan_s100005/manifests/resolved_timeline.json \
+  --segment-dir output/plan_s100005/segments
+```
 
-Use `--beat-id beat_004` if you only want one beat.
-Use `--thumbnail-only` if you only want the thumbnail.
-Use `--overwrite` if you want to replace an existing image file.
+### Batch Beat Selection
 
-### 3. I want to generate images from a plan in batch mode
+Create a beat file when you only want selected batch images:
 
-Use `batch-images` when you want batch prediction instead of live generation.
+```text
+output/plan_s100005/beats.txt
+```
+
+Example:
+
+```text
+beat_019
+beat_025
+beat_028
+```
+
+Then run:
 
 ```bash
 python -m storybeat batch-images \
-  --plan input/plan_100000.json
+  --plan input/plan_s100005.json
 ```
 
-What it needs:
-- a plan file such as `input/plan_100000.json`
-- `BATCH_MODEL_ID` in `.env`
-- the reference image path named in the plan
+## Command Options
 
-What it creates:
-- `output/plan_100000/images/`
-- `output/plan_100000/manifests/generated_assets.json`
+### `run`
 
-Optional beat selection:
-- create `output/plan_100000/beats.txt`
-- list one beat ID per line
-- only those beats will be submitted
+| Option | Use |
+| --- | --- |
+| `--plan` | Required plan JSON. |
+| `--generate-thumbnail` | Generate the thumbnail from `video.thumbnail_prompt`. |
+| `--video-output` | Render the final MP4 after images, audio, and timeline. |
+| `--image-mode batch` | Use batch prediction for images. This is the default. |
+| `--image-mode vertex` | Use live Vertex image generation for all beats. |
+| `--no-retry-missing-images` | Do not retry missing batch images with live generation. |
+| `--missing-image-retry-attempts` | Max live fallback attempts per missing beat. Default: `4`. |
+| `--missing-image-retry-delay-seconds` | First retry delay. Default: `60`; doubles each retry. |
+| `--overwrite` | Replace existing generated assets when that command supports it. |
+| `--output-root` | Change the root output directory. |
+| `--images-dir` | Custom image output directory. |
+| `--audio-dir` | Custom audio output directory. |
+| `--assets-manifest` | Custom generated assets manifest path. |
+| `--timeline-output` | Custom resolved timeline path. |
+| `--segment-dir` | Also write one MP4 per narration segment. |
 
-Example `beats.txt`:
+### `vertex-images`
+
+| Option | Use |
+| --- | --- |
+| `--plan` | Required plan JSON. |
+| `--generate-thumbnail` | Generate beat images and thumbnail. |
+| `--beat-id beat_004` | Generate one beat only. |
+| `--thumbnail-only` | Generate only the thumbnail. |
+| `--overwrite` | Replace existing image files. |
+| `--output-root` | Change the root output directory. |
+| `--output-dir` | Custom image output directory. |
+| `--assets-manifest` | Custom generated assets manifest path. |
+
+### `batch-images`
+
+| Option | Use |
+| --- | --- |
+| `--plan` | Required plan JSON. |
+| `--generate-thumbnail` | Include thumbnail in the batch job. |
+| `--no-poll` | Submit the job and exit before extraction. |
+| `--extract-only JOB_NAME` | Extract results from an existing batch job. |
+| `--beat-file` | Submit only beat IDs listed in a file. |
+| `--output-root` | Change the root output directory. |
+| `--output-dir` | Custom image output directory. |
+| `--assets-manifest` | Custom generated assets manifest path. |
+
+### `audio`, `timeline`, `render`
+
+| Command | Common options |
+| --- | --- |
+| `audio` | `--plan`, `--output-root`, `--output-dir`, `--assets-manifest`, `--overwrite` |
+| `timeline` | `--plan`, `--output-root`, `--assets-manifest`, `--output` |
+| `render` | `--timeline`, `--output`, `--segment-dir`, `--keep-temp` |
+
+## Outputs
+
+For `input/plan_s100005.json`, default outputs go to:
 
 ```text
-beat_093
-beat_094
-beat_097
+output/plan_s100005/images/                 generated images
+output/plan_s100005/audio/                  generated narration WAV files
+output/plan_s100005/manifests/generated_assets.json
+output/plan_s100005/manifests/resolved_timeline.json
+output/plan_s100005/final_video.mp4
+output/plan_s100005/final_video_narration.wav
+output/plan_s100005/final_video.render_manifest.json
 ```
 
-If `beats.txt` exists in `output/plan_100000/`, `batch-images` uses it automatically.
+## Troubleshooting
 
-### 4. I want narration audio
-
-Use `audio`.
-
-```bash
-python -m storybeat audio \
-  --plan input/plan_100000.json
-```
-
-What it needs:
-- a plan file
-- the TTS settings in the plan and/or `.env`
-
-What it creates:
-- `output/plan_100000/audio/`
-- `output/plan_100000/manifests/generated_assets.json`
-
-### 5. I want the timeline
-
-Use `timeline`.
-
-```bash
-python -m storybeat timeline \
-  --plan input/plan_100000.json
-```
-
-What it needs:
-- the plan file
-- `output/plan_100000/manifests/generated_assets.json`
-
-What it creates:
-- `output/plan_100000/manifests/resolved_timeline.json`
-
-### 6. I want the final video
-
-Use `render`.
-
-```bash
-python -m storybeat render \
-  --timeline output/plan_100000/manifests/resolved_timeline.json
-```
-
-What it needs:
-- the resolved timeline JSON
-- `ffmpeg`
-
-What it creates:
-- `output/plan_100000/final_video.mp4`
-- `output/plan_100000/final_video_narration.wav`
-- `output/plan_100000/final_video.render_manifest.json`
-
-If you also want one clip per narration segment, add `--segment-dir`:
-
-```bash
-python -m storybeat render \
-  --timeline output/plan_100000/manifests/resolved_timeline.json \
-  --segment-dir output/plan_100000/segment_rendered
-```
-
-That creates:
-- `output/plan_100000/segment_rendered/segment_001.mp4`
-- `output/plan_100000/segment_rendered/segment_002.mp4`
-
-Each segment clip contains:
-- the visual beats assigned to that segment
-- the narration audio for that same segment
-
-### 7. I want the whole plan processed end to end
-
-Use `run`.
-
-```bash
-python -m storybeat run \
-  --plan input/plan_100000.json \
-  --generate-thumbnail
-```
-
-What it does:
-- runs image generation
-- runs audio generation
-- resolves the timeline
-
-By default it uses batch images. To use online live image generation instead:
-
-```bash
-python -m storybeat run \
-  --plan input/plan_100000.json \
-  --generate-thumbnail \
-  --image-mode vertex
-```
-
-To also render the final video:
-
-```bash
-python -m storybeat run \
-  --plan input/plan_100000.json \
-  --generate-thumbnail \
-  --video-output output/plan_100000/final_video.mp4
-```
-
-## Model Settings
-
-These values must come from `.env`:
-
-```text
-REALTIME_MODEL_ID
-MANUAL_REALTIME_MODEL_ID
-BATCH_MODEL_ID
-```
-
-The code does not use built-in fallback model names.
-
-## Project Layout
-
-```text
-input/                      production plans, such as plan_100000.json
-output/<plan_id>/images/    generated raw images
-output/<plan_id>/audio/     generated raw WAV narration
-output/<plan_id>/manifests/ generated asset and timeline manifests
-output/<plan_id>/           final rendered files
-output/manual_generation/   ad hoc manual prompt images
-storybeat/                  reusable pipeline package
-references/                 style reference images
-docs/                       deeper pipeline contracts and templates
-```
-
-## Compatibility Scripts
-
-The old top-level scripts still exist as thin wrappers:
-
-- `generate_google_nano_images.py`
-- `generate_batch_prediction.py`
-- `generate_google_tts_audio.py`
-- `resolve_dynamic_timeline.py`
-- `render_storybeat_video.py`
-
-Prefer `python -m storybeat ...` for new work.
+| Problem | Fix |
+| --- | --- |
+| `Missing generated image assets for: beat_013` | Rerun `storybeat run`; missing batch images retry automatically unless disabled. |
+| `429 RESOURCE_EXHAUSTED` | Increase `--missing-image-retry-delay-seconds` or `--missing-image-retry-attempts`. |
+| Existing image is skipped | Add `--overwrite` to regenerate it. |
+| Thumbnail is missing | Use `--generate-thumbnail` or `vertex-images --thumbnail-only`. |
+| Final video render fails | Confirm `ffmpeg` is installed and the timeline exists. |
+| `python` is not found | Activate `.venv`, or use `.venv/bin/python -m storybeat ...`. |
 
 ## Testing
-
-Run the unit tests:
 
 ```bash
 .venv/bin/python -m unittest discover -s tests -v
