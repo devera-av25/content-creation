@@ -10,7 +10,13 @@ from storybeat.audio import (
     parse_audio_mime_type,
     resolve_google_cloud_tts_settings,
 )
-from storybeat.images import generate_manual_image, generate_one_image, get_config
+from storybeat.images import (
+    build_image_prompt,
+    generate_manual_image,
+    generate_one_image,
+    get_config,
+    negative_prompt_for_text_policy,
+)
 from storybeat.io import load_json, resolve_reference_path
 from storybeat.manifest import (
     load_assets_manifest,
@@ -225,7 +231,14 @@ class StorybeatCoreTest(unittest.TestCase):
             models = FakeModels()
 
         plan = {
-            "video": {"aspect_ratio": "16:9"},
+            "video": {
+                "aspect_ratio": "16:9",
+                "title": "Demo",
+                "description": "Demo",
+                "tags": ["demo", "test", "storybeat", "planning", "video"],
+                "thumbnail_prompt": "One calm desk scene with a phone.",
+                "thumbnail_text": "DEMO",
+            },
             "image_generation": {
                 "model": "plan-image-model",
                 "response_modalities": ["IMAGE"],
@@ -255,7 +268,14 @@ class StorybeatCoreTest(unittest.TestCase):
             models = object()
 
         plan = {
-            "video": {"aspect_ratio": "16:9"},
+            "video": {
+                "aspect_ratio": "16:9",
+                "title": "Demo",
+                "description": "Demo",
+                "tags": ["demo", "test", "storybeat", "planning", "video"],
+                "thumbnail_prompt": "One calm desk scene with a phone.",
+                "thumbnail_text": "DEMO",
+            },
             "image_generation": {
                 "model": "plan-image-model",
                 "response_modalities": ["IMAGE"],
@@ -277,6 +297,41 @@ class StorybeatCoreTest(unittest.TestCase):
                             prompt="Scene",
                             output_base=output_base,
                         )
+
+    def test_build_image_prompt_forbids_text_by_default(self):
+        prompt = build_image_prompt("A blank notebook on a desk.")
+
+        self.assertIn("Do not include written text", prompt)
+        self.assertIn("Scene: A blank notebook on a desk.", prompt)
+
+    def test_build_image_prompt_allows_intentional_text(self):
+        prompt = build_image_prompt(
+            "A notebook with one large hand-lettered phrase.",
+            text_policy="allow",
+        )
+
+        self.assertNotIn("Do not include written text", prompt)
+        self.assertIn("Intentional short readable text is allowed", prompt)
+        self.assertIn("Avoid accidental labels", prompt)
+
+    def test_build_image_prompt_requires_exact_text(self):
+        prompt = build_image_prompt(
+            "A hook thumbnail with large lettering.",
+            text_policy="require",
+            exact_text="WHY CAN'T I START?",
+        )
+
+        self.assertIn("Must include this exact readable text: WHY CAN'T I START?", prompt)
+        self.assertIn("Preserve spelling exactly", prompt)
+
+    def test_negative_prompt_keeps_text_bans_only_when_text_is_forbidden(self):
+        negative = "blurry, text, captions, logos, UI"
+
+        self.assertEqual(negative_prompt_for_text_policy(negative, "forbid"), negative)
+        self.assertEqual(
+            negative_prompt_for_text_policy(negative, "require"),
+            "blurry, logos, UI",
+        )
 
     def test_generate_manual_image_uses_manual_realtime_model_id(self):
         captured = {}
@@ -386,8 +441,12 @@ class StorybeatCoreTest(unittest.TestCase):
         plan = {
             "video": {
                 "title": "Demo",
+                "video_format": "youtube_long_form",
                 "aspect_ratio": "16:9",
                 "fps": 30,
+                "description": "Demo",
+                "tags": ["demo", "test", "storybeat", "planning", "video"],
+                "thumbnail_prompt": "One calm desk scene with a phone.",
             },
             "narration_segments": [
                 {"segment_id": "segment_001", "narration": "Hello."},
@@ -458,8 +517,12 @@ class StorybeatCoreTest(unittest.TestCase):
         plan = {
             "video": {
                 "title": "Demo",
+                "video_format": "youtube_long_form",
                 "aspect_ratio": "16:9",
                 "fps": 30,
+                "description": "Demo",
+                "tags": ["demo", "test", "storybeat", "planning", "video"],
+                "thumbnail_prompt": "One calm desk scene with a phone.",
             },
             "narration_segments": [
                 {"segment_id": "segment_001", "narration": "Hello."},
@@ -518,12 +581,16 @@ class StorybeatCoreTest(unittest.TestCase):
         self.assertTrue(all(item["duration_frames"] <= 90 for item in timeline["visual_track"]))
         self.assertFalse(timeline["render"]["timing_fallback_used"])
 
-    def test_resolve_timeline_falls_back_when_three_second_cap_is_impossible(self):
+    def test_resolve_timeline_rejects_segments_that_cannot_fit_three_second_cap(self):
         plan = {
             "video": {
                 "title": "Demo",
+                "video_format": "youtube_long_form",
                 "aspect_ratio": "16:9",
                 "fps": 30,
+                "description": "Demo",
+                "tags": ["demo", "test", "storybeat", "planning", "video"],
+                "thumbnail_prompt": "One calm desk scene with a phone.",
             },
             "narration_segments": [
                 {"segment_id": "segment_001", "narration": "Hello."},
@@ -561,10 +628,8 @@ class StorybeatCoreTest(unittest.TestCase):
             ],
         }
 
-        timeline = resolve_timeline(plan, assets)
-
-        self.assertTrue(any(item["duration_frames"] > 90 for item in timeline["visual_track"]))
-        self.assertTrue(timeline["render"]["timing_fallback_used"])
+        with self.assertRaisesRegex(SystemExit, "cannot fit within the 90-frame cap"):
+            resolve_timeline(plan, assets)
 
     def test_render_track_continuity_validation(self):
         assert_continuous(
@@ -589,8 +654,12 @@ class StorybeatCoreTest(unittest.TestCase):
             "schema_version": "5.1",
             "video": {
                 "title": "Demo",
+                "video_format": "youtube_long_form",
                 "aspect_ratio": "16:9",
                 "fps": 30,
+                "description": "Demo",
+                "tags": ["demo", "test", "storybeat", "planning", "video"],
+                "thumbnail_prompt": "One calm desk scene with a phone.",
             },
             "image_generation": {
                 "reference_image_path": "references/handdrawn_stick_figure_style.png",
@@ -621,14 +690,38 @@ class StorybeatCoreTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "placeholder-like text"):
             validate_plan(plan)
 
+    def test_validate_plan_rejects_marker_like_visual_prompts(self):
+        plan = self._minimal_valid_plan_with_prompt("worker_1 walking steadily.")
+
+        with self.assertRaisesRegex(SystemExit, "internal marker-like text"):
+            validate_plan(plan)
+
+    def test_validate_plan_requires_non_empty_fields_and_tags(self):
+        plan = self._minimal_valid_plan_with_prompt("One calm desk scene with no text.")
+        plan["video"]["description"] = ""
+        plan["video"]["tags"] = ["productivity", "habits", "focus"]
+
+        validate_plan(plan)
+
+    def test_validate_plan_requires_supported_video_format(self):
+        plan = self._minimal_valid_plan_with_prompt("One calm desk scene with no text.")
+        plan["video"]["video_format"] = "youtube_podcast"
+
+        with self.assertRaisesRegex(SystemExit, "youtube_long_form, youtube_short"):
+            validate_plan(plan)
+
     def test_validate_plan_rejects_compound_visual_prompts(self):
         plan = {
             "schema_version": "5.1",
             "video": {
                 "title": "Demo",
+                "video_format": "youtube_long_form",
                 "aspect_ratio": "16:9",
                 "fps": 30,
+                "description": "Demo",
+                "tags": ["demo", "test", "storybeat", "planning", "video"],
                 "thumbnail_prompt": "A phone, a snack, or a video on one desk",
+                "thumbnail_text": "DEMO",
             },
             "image_generation": {
                 "reference_image_path": "references/handdrawn_stick_figure_style.png",
@@ -656,7 +749,7 @@ class StorybeatCoreTest(unittest.TestCase):
             ],
         }
 
-        with self.assertRaisesRegex(SystemExit, "multiple alternative visual targets"):
+        with self.assertRaisesRegex(SystemExit, "multiple alternative visual targets: 'A phone, a snack, or a video'"):
             validate_plan(plan)
 
     def test_validate_plan_allows_short_exclusion_phrases(self):
@@ -664,8 +757,13 @@ class StorybeatCoreTest(unittest.TestCase):
             "schema_version": "5.1",
             "video": {
                 "title": "Demo",
+                "video_format": "youtube_long_form",
                 "aspect_ratio": "16:9",
                 "fps": 30,
+                "description": "Demo",
+                "tags": ["demo", "test", "storybeat", "planning", "video"],
+                "thumbnail_prompt": "One calm desk scene with a phone.",
+                "thumbnail_text": "DEMO",
             },
             "image_generation": {
                 "reference_image_path": "references/handdrawn_stick_figure_style.png",
@@ -695,13 +793,69 @@ class StorybeatCoreTest(unittest.TestCase):
 
         validate_plan(plan)
 
+    def test_validate_plan_allows_negative_exclusion_lists(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Wide desk scene with a phone and no text, captions, logos, watermarks, or UI."
+        )
+        plan["video"]["thumbnail_prompt"] = (
+            "Wide 16:9 nighttime home scene. Do not use a cream blank background, green grass field, "
+            "extra workers, vehicles, tools, text, captions, logos, watermarks, or UI."
+        )
+        plan["video"]["thumbnail_text"] = "DEMO"
+
+        validate_plan(plan)
+
+    def test_validate_plan_rejects_beat_text_without_opt_in(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Vertical 9:16 portrait scene. The character holds a sign reading START NOW."
+        )
+        plan["video"]["thumbnail_text"] = "WHY CAN'T I START?"
+        plan["visual_beats"][0]["text"] = "START NOW"
+
+        with self.assertRaisesRegex(SystemExit, "text but text_policy is forbid"):
+            validate_plan(plan)
+
+    def test_validate_plan_allows_beat_text_with_require_policy(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Vertical 9:16 portrait scene. The character holds one large blank sign area."
+        )
+        plan["video"]["thumbnail_text"] = "WHY CAN'T I START?"
+        plan["visual_beats"][0]["text_policy"] = "require"
+        plan["visual_beats"][0]["text"] = "START NOW"
+
+        validate_plan(plan)
+
+    def test_validate_plan_requires_thumbnail_text_when_thumbnail_prompt_exists(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Vertical 9:16 portrait scene. One calm desk scene with no text."
+        )
+        plan["video"].pop("thumbnail_text")
+
+        with self.assertRaisesRegex(SystemExit, "video.thumbnail_text is required"):
+            validate_plan(plan)
+
+    def test_validate_plan_rejects_invalid_thumbnail_text_policy(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Vertical 9:16 portrait scene. One calm desk scene with no text."
+        )
+        plan["video"]["thumbnail_text"] = "WHY CAN'T I START?"
+        plan["video"]["thumbnail_text_policy"] = "allow"
+
+        with self.assertRaisesRegex(SystemExit, "video.thumbnail_text_policy"):
+            validate_plan(plan)
+
     def _minimal_valid_plan_with_prompt(self, prompt):
         return {
             "schema_version": "5.1",
             "video": {
                 "title": "Demo",
+                "video_format": "youtube_long_form",
                 "aspect_ratio": "16:9",
                 "fps": 30,
+                "description": "Demo",
+                "tags": ["demo", "test", "storybeat", "planning", "video"],
+                "thumbnail_prompt": "One calm desk scene with a phone.",
+                "thumbnail_text": "DEMO",
             },
             "image_generation": {
                 "reference_image_path": "references/handdrawn_stick_figure_style.png",
@@ -737,13 +891,73 @@ class StorybeatCoreTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "vague visual phrase"):
             validate_plan(plan)
 
-    def test_validate_plan_rejects_motion_sequences_without_duplicate_guard(self):
+    def test_validate_plan_allows_motion_sequences_by_default(self):
         plan = self._minimal_valid_plan_with_prompt(
             "Wide indoor scene of the figure walking to a nearby window and looking outside, no text."
         )
 
-        with self.assertRaisesRegex(SystemExit, "duplicate figures"):
-            validate_plan(plan)
+        validate_plan(plan)
+
+    def test_validate_plan_can_reject_motion_sequences_when_strict_mode_is_enabled(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Wide indoor scene of the figure walking to a nearby window and looking outside, no text."
+        )
+
+        with mock.patch.dict("os.environ", {"STORYBEAT_STRICT_MOTION_VALIDATION": "1"}):
+            with self.assertRaisesRegex(SystemExit, "duplicate figures"):
+                validate_plan(plan)
+
+    def test_validate_plan_allows_return_task_state_wording(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Vertical 9:16 portrait scene. Full body shot, mascot centered in upper frame. "
+            "Back at the indoor desk, the mascot reaches toward the final block beside the partially built tower, "
+            "visibly returning to the same task. A small rug sits under the mascot's feet as the environmental anchor. "
+            "No text. No labels. No UI. Single mascot only."
+        )
+
+        validate_plan(plan)
+
+    def test_validate_plan_allows_return_to_complete_wording(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Vertical 9:16 portrait scene. Medium shot from waist up, head filling upper half of frame. "
+            "The mascot holds the now-finished small block tower close to the chest, "
+            "showing the task has become easier to return to and complete. "
+            "A small plant on a shelf is the environmental anchor. "
+            "No text. No labels. No UI. Single mascot only."
+        )
+
+        validate_plan(plan)
+
+    def test_validate_plan_allows_small_step_back_pose_wording(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Vertical 9:16 portrait scene. Full body shot, mascot centered in upper frame. "
+            "The mascot takes one small step back from the curtain, shoulders lowering as the ordinary source becomes clear. "
+            "A simple window outline with a gently moving curtain anchors the room. "
+            "No text. No labels. No UI. Single mascot only."
+        )
+
+        validate_plan(plan)
+
+    def test_validate_plan_allows_ink_lines_traveling_from_face(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Vertical 9:16 portrait scene. Full body shot, mascot centered in the upper frame. "
+            "In the kitchen, the recurring mascot leans slightly back from the cold drink as two small curved black ink lines "
+            "travel from the mouth toward the cheek, showing a fast reaction without labels. "
+            "A simple counter and one oversized mug anchors the setting. "
+            "No text. No labels. No UI. Single mascot only."
+        )
+
+        validate_plan(plan)
+
+    def test_validate_plan_allows_drawn_line_running_between_face_marks(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Vertical 9:16 portrait scene. Object close-up of a simple hand-drawn side-profile silhouette of the mascot's off-white head, "
+            "with a single curved black ink line running from a pale-blue mouth chill patch toward a forehead pain burst, no medical detail. "
+            "No person visible. pale grey-cream confused background with one soft ground shadow. "
+            "No text. No labels. No UI."
+        )
+
+        validate_plan(plan)
 
     def test_validate_plan_rejects_unanchored_close_scenes(self):
         plan = self._minimal_valid_plan_with_prompt(

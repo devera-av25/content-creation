@@ -5,6 +5,7 @@ __pycache__/
 .env
 .venv/
 
+input/
 output/
 generated_images/
 generated_audio/

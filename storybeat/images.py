@@ -6,6 +6,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import re
 import time
 import uuid
 from pathlib import Path
@@ -27,18 +28,129 @@ def _lazy_imports():
         _storage = storage
 
 
-STYLE_LOCK_PROMPT = (
+BASE_STYLE_LOCK_PROMPT = (
     "Use the attached image only as a visual style reference. Match the simple "
     "2D hand-drawn stick-figure cartoon style: thick black imperfect outlines, "
     "round white heads, thin stick limbs, flat pale yellow background, simple "
     "green ground, sparse flat props. Do not create photorealistic, cinematic, "
-    "3D, or realistic images. Do not include written text, captions, "
-    "timestamps, or UI.\n"
+    "3D, or realistic images. "
 )
 
+TEXT_POLICY_FORBID = "forbid"
+TEXT_POLICY_ALLOW = "allow"
+TEXT_POLICY_REQUIRE = "require"
+TEXT_POLICIES = {TEXT_POLICY_FORBID, TEXT_POLICY_ALLOW, TEXT_POLICY_REQUIRE}
 
-def build_image_prompt(prompt: str, negative_prompt: str | None = None) -> str:
-    text = f"{STYLE_LOCK_PROMPT}Scene: {prompt}"
+
+def normalize_text_policy(value: str | None) -> str:
+    if not value:
+        return TEXT_POLICY_FORBID
+    normalized = value.strip().lower()
+    if normalized not in TEXT_POLICIES:
+        raise SystemExit(
+            "Text policy must be one of: forbid, allow, require."
+        )
+    return normalized
+
+
+def resolve_beat_text_policy(plan: dict[str, Any], beat: dict[str, Any]) -> str:
+    image_generation = plan.get("image_generation", {})
+    return normalize_text_policy(
+        beat.get("text_policy") or image_generation.get("text_policy")
+    )
+
+
+def thumbnail_text_policy(video: dict[str, Any]) -> str:
+    policy = video.get("thumbnail_text_policy")
+    if policy is None:
+        return TEXT_POLICY_REQUIRE
+    normalized = normalize_text_policy(policy)
+    if normalized != TEXT_POLICY_REQUIRE:
+        raise SystemExit("video.thumbnail_text_policy must be require when provided.")
+    return normalized
+
+
+def text_policy_instruction(text_policy: str, exact_text: str | None = None) -> str:
+    normalized = normalize_text_policy(text_policy)
+    if normalized == TEXT_POLICY_FORBID:
+        return "Do not include written text, captions, timestamps, labels, logos, watermarks, or UI."
+    if normalized == TEXT_POLICY_ALLOW:
+        return (
+            "Intentional short readable text is allowed only when requested by the scene. "
+            "Keep any text large, simple, high contrast, and easy to read on a phone. "
+            "Avoid accidental labels, UI, watermarks, tiny filler text, or misspelled words."
+        )
+    if not exact_text:
+        raise SystemExit("Exact text is required when text_policy is require.")
+    return (
+        f"Must include this exact readable text: {exact_text}. "
+        "Preserve spelling exactly. Make the text large, simple, high contrast, and easy to read on a phone. "
+        "Do not add any other written words, labels, UI, logos, watermarks, or tiny filler text."
+    )
+
+
+def negative_prompt_for_text_policy(
+    negative_prompt: str | None,
+    text_policy: str,
+) -> str | None:
+    if not negative_prompt or normalize_text_policy(text_policy) == TEXT_POLICY_FORBID:
+        return negative_prompt
+    blocked_terms = {"text", "texts", "caption", "captions"}
+    terms = [
+        term.strip()
+        for term in negative_prompt.split(",")
+        if term.strip() and term.strip().lower() not in blocked_terms
+    ]
+    return ", ".join(terms) or None
+
+
+def system_instruction_for_text_policy(system_instruction: str, text_policy: str) -> str:
+    if normalize_text_policy(text_policy) == TEXT_POLICY_FORBID:
+        return system_instruction
+    replacements = {
+        "Do not include written text, captions, timestamps, or UI.": (
+            "Do not include timestamps or UI."
+        ),
+        "Do not include text, subtitles, labels, logos, watermarks, UI,": (
+            "Do not include subtitles, labels, logos, watermarks, UI,"
+        ),
+        "No text.": "",
+        "No labels.": "",
+    }
+    sanitized = system_instruction
+    for old, new in replacements.items():
+        sanitized = sanitized.replace(old, new)
+    return sanitized
+
+
+def build_style_lock_prompt(text_policy: str = TEXT_POLICY_FORBID, exact_text: str | None = None) -> str:
+    return f"{BASE_STYLE_LOCK_PROMPT}{text_policy_instruction(text_policy, exact_text)}\n"
+
+
+STYLE_LOCK_PROMPT = build_style_lock_prompt()
+
+
+def _replace_character_markers(text: str) -> str:
+    def repl(match: re.Match[str]) -> str:
+        index = int(match.group(1))
+        if index == 1:
+            return "the main character"
+        if index == 2:
+            return "the second character"
+        return f"the {index}th character"
+
+    return re.sub(r"\b(?:M|worker|character)[-_ ]?(\d+)\b", repl, text, flags=re.IGNORECASE)
+
+
+def build_image_prompt(
+    prompt: str,
+    negative_prompt: str | None = None,
+    *,
+    text_policy: str = TEXT_POLICY_FORBID,
+    exact_text: str | None = None,
+) -> str:
+    prompt = _replace_character_markers(prompt)
+    text = f"{build_style_lock_prompt(text_policy, exact_text)}Scene: {prompt}"
     if negative_prompt:
         text = f"{text}\nAvoid: {negative_prompt}"
     return text
@@ -70,7 +182,12 @@ def normalize_person_generation(value: str | None) -> str | None:
     return aliases.get(normalized, normalized)
 
 
-def build_image_config(plan: dict[str, Any]) -> Any:
+def build_image_config(
+    plan: dict[str, Any],
+    *,
+    text_policy: str = TEXT_POLICY_FORBID,
+    exact_text: str | None = None,
+) -> Any:
     from google.genai import types
 
     video = plan["video"]
@@ -85,7 +202,13 @@ def build_image_config(plan: dict[str, Any]) -> Any:
             ),
         ),
         response_modalities=image_generation["response_modalities"],
-        system_instruction=[image_generation["system_instruction"]],
+        system_instruction=[
+            system_instruction_for_text_policy(
+                image_generation["system_instruction"],
+                text_policy,
+            ),
+            text_policy_instruction(text_policy, exact_text),
+        ],
         temperature=_optional_float(
             os.environ.get("IMAGE_TEMPERATURE") or image_generation.get("temperature")
         ),
@@ -160,11 +283,13 @@ def generate_one_image(
     reference_part: Any,
     prompt: str,
     output_base: Path,
+    text_policy: str = TEXT_POLICY_FORBID,
+    exact_text: str | None = None,
 ) -> Path:
     from google.genai import types
 
     image_generation = plan["image_generation"]
-    config = build_image_config(plan)
+    config = build_image_config(plan, text_policy=text_policy, exact_text=exact_text)
     model_name = os.environ.get("REALTIME_MODEL_ID")
     if not model_name:
         raise SystemExit("REALTIME_MODEL_ID must be set for live image generation.")
@@ -176,10 +301,15 @@ def generate_one_image(
                 types.Part.from_text(
                     text=build_image_prompt(
                         prompt,
-                        negative_prompt=(
-                            image_generation.get("negative_prompt")
-                            or os.environ.get("IMAGE_NEGATIVE_PROMPT")
+                        negative_prompt=negative_prompt_for_text_policy(
+                            (
+                                image_generation.get("negative_prompt")
+                                or os.environ.get("IMAGE_NEGATIVE_PROMPT")
+                            ),
+                            text_policy,
                         ),
+                        text_policy=text_policy,
+                        exact_text=exact_text,
                     )
                 ),
             ],
@@ -339,13 +469,20 @@ def build_jsonl_lines(
     visual_beats = select_visual_beats_from_file(plan, beat_file)
     for beat in visual_beats:
         beat_id = beat["beat_id"]
+        policy = resolve_beat_text_policy(plan, beat)
         request: dict[str, Any] = {
             "contents": [
                 {
                     "role": "user",
                     "parts": [
                         reference_part,
-                        {"text": build_image_prompt(beat["prompt"])},
+                        {
+                            "text": build_image_prompt(
+                                beat["prompt"],
+                                text_policy=policy,
+                                exact_text=beat.get("text"),
+                            )
+                        },
                     ],
                 }
             ],
@@ -353,19 +490,35 @@ def build_jsonl_lines(
         }
         if image_cfg.get("system_instruction"):
             request["systemInstruction"] = {
-                "parts": [{"text": image_cfg["system_instruction"]}]
+                "parts": [
+                    {
+                        "text": system_instruction_for_text_policy(
+                            image_cfg["system_instruction"],
+                            policy,
+                        )
+                    },
+                    {"text": text_policy_instruction(policy, beat.get("text"))},
+                ]
             }
         beat_ids.append(beat_id)
         lines.append(json.dumps({"key": beat_id, "request": request}, ensure_ascii=False))
 
     if generate_thumbnail and video.get("thumbnail_prompt"):
+        thumb_text = video.get("thumbnail_text")
+        policy = thumbnail_text_policy(video)
         request = {
             "contents": [
                 {
                     "role": "user",
                     "parts": [
                         reference_part,
-                        {"text": build_image_prompt(video["thumbnail_prompt"])},
+                        {
+                            "text": build_image_prompt(
+                                video["thumbnail_prompt"],
+                                text_policy=policy,
+                                exact_text=thumb_text,
+                            )
+                        },
                     ],
                 }
             ],
@@ -373,7 +526,15 @@ def build_jsonl_lines(
         }
         if image_cfg.get("system_instruction"):
             request["systemInstruction"] = {
-                "parts": [{"text": image_cfg["system_instruction"]}]
+                "parts": [
+                    {
+                        "text": system_instruction_for_text_policy(
+                            image_cfg["system_instruction"],
+                            policy,
+                        )
+                    },
+                    {"text": text_policy_instruction(policy, thumb_text)},
+                ]
             }
         beat_ids.append("thumbnail")
         lines.append(json.dumps({"key": "thumbnail", "request": request}, ensure_ascii=False))

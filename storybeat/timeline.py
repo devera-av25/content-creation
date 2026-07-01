@@ -170,12 +170,10 @@ def resolve_timeline(plan: dict[str, Any], assets: dict[str, Any]) -> dict[str, 
         except ValueError as exc:
             if "cap" not in str(exc):
                 raise SystemExit(f"{segment_id}: {exc}") from exc
-            pacing_fallback_used = True
-            print(
-                f"Warning: {segment_id} could not fit within the 3-second beat cap. "
-                "Falling back to uncapped allocation."
-            )
-            allocated_frames = allocate_frames(segment_frames, segment_beats)
+            raise SystemExit(
+                f"{segment_id}: {exc} Add more beats, shorten the narration, or lower "
+                "minimum_duration_frames."
+            ) from exc
 
         audio_track.append(
             {

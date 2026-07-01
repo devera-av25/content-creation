@@ -41,7 +41,7 @@ For long form:
 - use `16:9`
 - use `30` fps unless a different frame rate is explicitly requested
 - target a complete story arc
-- use a sensible planned target duration, normally `180` to `600` seconds
+- use a sensible planned target duration that fits the topic and depth of the explanation
 
 Use a short only when the topic is genuinely complete in `60` seconds or less and a longer version would force repetition or filler.
 
@@ -52,6 +52,10 @@ For an allowed short-form exception:
 ```
 
 Use `9:16` and a target duration from `15` to `60` seconds.
+
+Duration guidance is descriptive, not a hard gate. Choose the shortest or
+longest duration that honestly fits the material instead of forcing the topic
+into a preferred runtime band.
 
 ---
 
@@ -92,9 +96,19 @@ At `30` fps:
 - `2`: important explanatory beat, contrast, or action
 - `3`: rare reveal, emotional hold, final takeaway, or image that truly needs inspection
 
-For image-only videos without motion, captions, or animation, prefer visual
-changes every `1.5` to `2.5` seconds. Add more beats instead of stretching a
-small number of images across long narration.
+For image-only videos without motion, captions, or animation, use about `2`
+seconds as the default beat length. Use about `1` second only when the
+narration contains an obvious, clearly drawable subject, action, or mention
+that benefits from a faster visual change. Use `3` seconds only for exceptional
+beats that are especially important, emotionally weighty, or need extra
+inspection. No transition should exceed `3` seconds. Favor direct, describable
+visuals over weak bridge beats. If a beat does not clearly map to narration or
+add a new visual state, omit it rather than forcing the count upward.
+
+Beat density is also not a hard gate. The plan should feel dynamic, but visual
+changes must earn their place. Do not change images mechanically on a timer if
+the new image adds no visual merit, and do not hold weak visuals too long just
+to reduce beat count.
 
 ---
 
@@ -182,16 +196,19 @@ The global system instruction must contain permanent style rules:
 - Large round white heads.
 - Minimal expressive faces.
 - Thin stick limbs.
-- Pale cream-yellow background.
-- Lime-green ground with rough black grass line.
+- Use the background, setting, colors, lighting, weather, and environment stated in the beat prompt.
+- Do not default to a cream background, green ground, grass line, sunset mood, or reference-image environment unless the beat prompt explicitly requests it.
 - Sparse flat props.
 - One dominant action or emotion per image.
 - Large readable subject.
+- When a stick figure appears, show the full figure in frame unless the beat explicitly says it is an object-only close-up with no person visible. Do not crop off heads, torsos, hands, or legs.
 - Clean negative space.
-- Consistent named character markers.
+- Consistent named character continuity across beats when the same character appears multiple times.
+- Use stable descriptive traits in the final image prompt, and translate any internal markers before the prompt is sent to the image model.
 - No written words, subtitles, logos, watermarks, UI, photorealism, 3D, CGI, anime, painterly rendering, crowds, detailed architecture, duplicates, extra limbs, malformed anatomy, merged bodies, or complex perspective.
 
-Each visual beat `prompt` describes only the unique image. It is the exact prompt sent to Google Nano.
+Each visual beat `prompt` describes only the unique image. It is the exact prompt sent to Google Nano, so do not leave raw marker tokens like `M1` or `M2` in the final prompt text.
+Keep the prompt grammar clean: do not split the character description and action into separate fragments, and avoid malformed possessives or sentence breaks. If the beat is an object-only closeup, say `no person visible` explicitly. If the beat includes a stick figure, make the full body visible and say so when needed.
 
 ---
 
@@ -242,10 +259,12 @@ Treat narration splitting as a pacing tool, not a 1:1 beat rule.
 - Split narration into smaller spoken sub-segments when you want tighter pacing.
 - Count the distinct visual moments inside each sub-segment.
 - Short sub-segments can still use multiple beats when the visuals justify it.
-- Use `1` to `3` beats for most sub-segments.
-- Use more than `3` beats only when the sub-segment genuinely contains several visual moments.
-- Use `5` to `8` beats for a long or visually dense sub-segment.
-- Avoid more than `8` beats for one sub-segment unless it is intentionally long and varied.
+- Prefer the minimum number of beats that clearly covers the narration.
+- Omit intermediary beats when they only bridge time and do not add a new
+  describable visual state.
+- Let beat count emerge from visual merit, not from a quota per sub-segment.
+- Use fewer beats when one strong image can carry the line cleanly.
+- Use more beats only when the sub-segment genuinely contains several distinct visual moments.
 - Example: `You know the task matters.` might use `1` or `2` beats.
 - Example: `You know delaying it will make things worse.` might use `2` or `3` beats.
 
@@ -266,10 +285,11 @@ Visual prompt quality checklist:
   `counter`, or another concrete location, and explicitly forbid outdoor ground
   when it would be wrong.
 - Example: `Yet somehow, you still put it off.` might use `1` or `2` beats.
-- Lower `minimum_duration_frames` when you want brisker pacing.
+- Lower `minimum_duration_frames` when the narration clearly earns a faster visual change.
 - Raise `minimum_duration_frames` only for important reveals, emotional holds, or final takeaways.
-- If a sub-segment looks like it would trigger the 3-second resolver fallback, split it further or add beats before finalizing the plan.
+- If a sub-segment looks like it would run past the 3-second transition cap, split it further or add beats before finalizing the plan.
 - If a sub-segment needs too many beats to feel natural, split the narration further instead of forcing extra visuals.
+- If a new beat does not add a clearer setting, action, emotion, or object, merge it into a neighboring beat instead of changing images without visual merit.
 
 ---
 
@@ -283,17 +303,19 @@ Visual prompt quality checklist:
     "video_format": "youtube_long_form",
     "aspect_ratio": "16:9",
     "fps": 30,
-    "target_duration_seconds": 180,
+    "target_duration_seconds": 240,
     "title": "",
     "description": "",
     "tags": [],
-    "thumbnail_prompt": ""
+    "thumbnail_prompt": "",
+    "thumbnail_text": ""
   },
   "image_generation": {
     "reference_image_path": "references/handdrawn_stick_figure_style.png",
     "reference_image_mime_type": "image/png",
     "person_generation": "ALLOW_ADULT",
     "response_modalities": ["IMAGE"],
+    "text_policy": "forbid",
     "system_instruction": ""
   },
   "tts_generation": {
@@ -324,6 +346,14 @@ Visual prompt quality checklist:
   ]
 }
 ```
+
+Text policy rules:
+
+- Beat images default to `text_policy: "forbid"`.
+- A visual beat may set `text_policy: "allow"` when short readable text would make the beat clearer, stronger, more emotionally direct, or more visually hooky.
+- A visual beat may set `text_policy: "require"` with `text` when exact wording must appear in the image.
+- Keep beat text short, large, high contrast, and intentional.
+- Thumbnails always require hook text. Whenever `thumbnail_prompt` is present, include `thumbnail_text` with the exact large readable hook phrase.
 
 ---
 
@@ -358,7 +388,7 @@ Before returning, silently verify:
 4. Every beat references an existing segment ID.
 5. Every beat prompt is concrete and literal.
 6. Every beat has integer `minimum_duration_frames` and integer `timing_weight`.
-7. Every segment has at least two visual beats unless a genuine exception is needed.
+7. Every segment has enough visual coverage to feel clear and dynamic without forcing weak bridge beats.
 8. The system instruction contains all shared art rules and exclusions.
 9. The JSON contains only the plan layer, not later pipeline outputs.
 10. The final answer contains JSON only.

@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import time
 import uuid
 from pathlib import Path
 
@@ -17,8 +18,10 @@ from .images import (
     generate_manual_image,
     get_config,
     poll_job,
+    resolve_beat_text_policy,
     select_visual_beats,
     submit_batch_job,
+    thumbnail_text_policy,
     upload_file_to_gcs,
 )
 from .io import load_json, resolve_reference_path, save_json
@@ -90,12 +93,30 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--assets-manifest", type=Path, default=None)
     run.add_argument("--timeline-output", type=Path, default=None)
     run.add_argument("--video-output", type=Path, default=None)
+    run.add_argument("--segment-dir", type=Path, default=None)
     run.add_argument("--generate-thumbnail", action="store_true")
     run.add_argument(
         "--image-mode",
         choices=("batch", "vertex"),
         default="batch",
         help="Choose batch prediction or online Vertex generation for the image step.",
+    )
+    run.add_argument(
+        "--no-retry-missing-images",
+        action="store_true",
+        help="Do not retry missing batch image assets with online Vertex generation.",
+    )
+    run.add_argument(
+        "--missing-image-retry-attempts",
+        type=int,
+        default=4,
+        help="Maximum online Vertex attempts per missing batch image asset.",
+    )
+    run.add_argument(
+        "--missing-image-retry-delay-seconds",
+        type=int,
+        default=60,
+        help="Initial delay before retrying a rate-limited missing image asset; doubles after each retry.",
     )
     run.add_argument("--overwrite", action="store_true")
 
@@ -124,6 +145,50 @@ def _defaulted_beat_file(args: argparse.Namespace) -> Path:
 
 def _defaulted_timeline_output(args: argparse.Namespace) -> Path:
     return args.output or _defaults_for_args(args).timeline
+
+
+def _missing_image_beat_ids(plan: dict, manifest: dict) -> list[str]:
+    generated_ids = {
+        item.get("beat_id")
+        for item in manifest.get("image_assets", [])
+        if item.get("beat_id")
+    }
+    return [
+        beat["beat_id"]
+        for beat in plan.get("visual_beats", [])
+        if beat.get("beat_id") not in generated_ids
+    ]
+
+
+def _is_retryable_vertex_image_error(exc: BaseException) -> bool:
+    status_code = getattr(exc, "status_code", None)
+    if status_code == 429:
+        return True
+    message = str(exc).lower()
+    return "429" in message or "resource_exhausted" in message or "resource exhausted" in message
+
+
+def _run_vertex_image_with_retry(
+    image_args: argparse.Namespace,
+    *,
+    attempts: int,
+    delay_seconds: int,
+) -> None:
+    attempts = max(1, attempts)
+    delay_seconds = max(0, delay_seconds)
+    for attempt in range(1, attempts + 1):
+        try:
+            run_vertex_images(image_args)
+            return
+        except Exception as exc:
+            if attempt == attempts or not _is_retryable_vertex_image_error(exc):
+                raise
+            print(
+                f"{image_args.beat_id} hit RESOURCE_EXHAUSTED; "
+                f"waiting {delay_seconds}s before retry {attempt + 1}/{attempts}..."
+            )
+            time.sleep(delay_seconds)
+            delay_seconds *= 2
 
 
 def create_google_cloud_tts_client():
@@ -166,6 +231,7 @@ def run_vertex_images(args: argparse.Namespace) -> int:
     if not args.thumbnail_only:
         for beat in select_visual_beats(plan, args.beat_id):
             beat_id = beat["beat_id"]
+            policy = resolve_beat_text_policy(plan, beat)
             existing = next(
                 (item for item in manifest["image_assets"] if item["beat_id"] == beat_id),
                 None,
@@ -179,10 +245,14 @@ def run_vertex_images(args: argparse.Namespace) -> int:
                 reference_part=reference_part,
                 prompt=beat["prompt"],
                 output_base=output_dir / beat_id,
+                text_policy=policy,
+                exact_text=beat.get("text"),
             )
             set_image_asset(manifest, beat_id, str(output_path))
 
     if (args.generate_thumbnail or args.thumbnail_only) and plan["video"].get("thumbnail_prompt"):
+        thumb_text = plan["video"].get("thumbnail_text")
+        policy = thumbnail_text_policy(plan["video"])
         existing_thumbnail = manifest.get("thumbnail_asset") or {}
         existing_thumbnail_path = existing_thumbnail.get("file_path")
         if existing_thumbnail_path and Path(existing_thumbnail_path).is_file() and not args.overwrite:
@@ -194,6 +264,8 @@ def run_vertex_images(args: argparse.Namespace) -> int:
                 reference_part=reference_part,
                 prompt=plan["video"]["thumbnail_prompt"],
                 output_base=output_dir / "thumbnail",
+                text_policy=policy,
+                exact_text=thumb_text,
             )
             manifest["thumbnail_asset"] = {"file_path": str(thumbnail_path)}
     elif args.thumbnail_only:
@@ -450,6 +522,32 @@ def run_pipeline(args: argparse.Namespace) -> int:
                 extract_only=None,
             )
         )
+        if not args.no_retry_missing_images:
+            plan = load_plan(args.plan)
+            assets_manifest = args.assets_manifest or defaults.assets_manifest
+            manifest = load_assets_manifest(assets_manifest)
+            missing_beat_ids = _missing_image_beat_ids(plan, manifest)
+            if missing_beat_ids:
+                print(
+                    "Retrying missing image assets with online Vertex generation: "
+                    + ", ".join(missing_beat_ids)
+                )
+            for beat_id in missing_beat_ids:
+                retry_image_args = argparse.Namespace(
+                    plan=args.plan,
+                    output_root=args.output_root,
+                    output_dir=args.images_dir or defaults.images_dir,
+                    assets_manifest=assets_manifest,
+                    generate_thumbnail=False,
+                    beat_id=beat_id,
+                    thumbnail_only=False,
+                    overwrite=args.overwrite,
+                )
+                _run_vertex_image_with_retry(
+                    retry_image_args,
+                    attempts=args.missing_image_retry_attempts,
+                    delay_seconds=args.missing_image_retry_delay_seconds,
+                )
     run_audio(audio_args)
     run_timeline(timeline_args)
     if args.video_output:
@@ -457,6 +555,7 @@ def run_pipeline(args: argparse.Namespace) -> int:
             timeline=args.timeline_output or defaults.timeline,
             output=args.video_output,
             keep_temp=False,
+            segment_dir=args.segment_dir,
         )
         run_render(render_args)
     return 0

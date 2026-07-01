@@ -13,6 +13,7 @@ class BatchPredictionSchemaTest(unittest.TestCase):
                 "fps": 30,
                 "aspect_ratio": "16:9",
                 "thumbnail_prompt": "thumb",
+                "thumbnail_text": "WHY CAN'T I START?",
             },
             "image_generation": {
                 "reference_image_mime_type": "image/png",
@@ -51,6 +52,10 @@ class BatchPredictionSchemaTest(unittest.TestCase):
         self.assertIn("Do not create photorealistic", prompt_text)
         self.assertIn("Scene: first", prompt_text)
 
+        thumbnail_request = json.loads(lines[1])["request"]
+        thumbnail_prompt = thumbnail_request["contents"][0]["parts"][1]["text"]
+        self.assertIn("Must include this exact readable text: WHY CAN'T I START?", thumbnail_prompt)
+
     def test_extract_image_from_row_reads_current_response_schema(self):
         row = {
             "key": "beat_001",
@@ -83,6 +88,7 @@ class BatchPredictionSchemaTest(unittest.TestCase):
                 "fps": 30,
                 "aspect_ratio": "16:9",
                 "thumbnail_prompt": "thumb",
+                "thumbnail_text": "WHY CAN'T I START?",
             },
             "image_generation": {
                 "reference_image_mime_type": "image/png",

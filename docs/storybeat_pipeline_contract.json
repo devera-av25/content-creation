@@ -21,6 +21,13 @@
         "prompt",
         "minimum_duration_frames",
         "timing_weight"
+      ],
+      "optional_visual_beat_fields": [
+        "text_policy",
+        "text"
+      ],
+      "optional_video_fields": [
+        "thumbnail_text_policy"
       ]
     },
     "2_generated_assets": {
