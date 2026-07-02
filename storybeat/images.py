@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from .manifest import set_image_asset
+from .references import FIXED_PACK_PREAMBLE, MASCOT_REFERENCE_IMAGES, normalize_reference_images
 
 _aiplatform = None
 _storage = None
@@ -29,11 +30,11 @@ def _lazy_imports():
 
 
 BASE_STYLE_LOCK_PROMPT = (
-    "Use the attached image only as a visual style reference. Match the simple "
-    "2D hand-drawn stick-figure cartoon style: thick black imperfect outlines, "
-    "round white heads, thin stick limbs, flat pale yellow background, simple "
-    "green ground, sparse flat props. Do not create photorealistic, cinematic, "
-    "3D, or realistic images. "
+    "Use the attached reference images only as visual style references. Match the "
+    "handmade 2D ink-and-paper mascot illustration style: thick slightly imperfect "
+    "black outlines, muted marker-like fills, subtle paper texture, sparse readable "
+    "props, and clean portrait-first composition. Do not create photorealistic, "
+    "cinematic, 3D, or realistic images. "
 )
 
 TEXT_POLICY_FORBID = "forbid"
@@ -129,7 +130,6 @@ def build_style_lock_prompt(text_policy: str = TEXT_POLICY_FORBID, exact_text: s
 
 STYLE_LOCK_PROMPT = build_style_lock_prompt()
 
-
 def _replace_character_markers(text: str) -> str:
     def repl(match: re.Match[str]) -> str:
         index = int(match.group(1))
@@ -148,9 +148,15 @@ def build_image_prompt(
     *,
     text_policy: str = TEXT_POLICY_FORBID,
     exact_text: str | None = None,
+    visual_treatment: str | None = None,
+    include_reference_guidance: bool = False,
 ) -> str:
     prompt = _replace_character_markers(prompt)
-    text = f"{build_style_lock_prompt(text_policy, exact_text)}Scene: {prompt}"
+    sections: list[str] = []
+    if include_reference_guidance:
+        sections.append(FIXED_PACK_PREAMBLE)
+    sections.append(f"{build_style_lock_prompt(text_policy, exact_text)}Scene: {prompt}")
+    text = "\n".join(sections)
     if negative_prompt:
         text = f"{text}\nAvoid: {negative_prompt}"
     return text
@@ -280,7 +286,7 @@ def generate_one_image(
     client: Any,
     *,
     plan: dict[str, Any],
-    reference_part: Any,
+    reference_parts: list[Any],
     prompt: str,
     output_base: Path,
     text_policy: str = TEXT_POLICY_FORBID,
@@ -293,11 +299,16 @@ def generate_one_image(
     model_name = os.environ.get("REALTIME_MODEL_ID")
     if not model_name:
         raise SystemExit("REALTIME_MODEL_ID must be set for live image generation.")
+    normalized_references = normalize_reference_images(image_generation)
+    if len(reference_parts) != len(normalized_references.reference_images):
+        raise SystemExit(
+            "reference_parts must contain exactly the fixed three mascot reference inputs."
+        )
     contents = [
         types.Content(
             role="user",
             parts=[
-                reference_part,
+                *reference_parts,
                 types.Part.from_text(
                     text=build_image_prompt(
                         prompt,
@@ -310,6 +321,8 @@ def generate_one_image(
                         ),
                         text_policy=text_policy,
                         exact_text=exact_text,
+                        visual_treatment=normalized_references.visual_treatment,
+                        include_reference_guidance=bool(reference_parts),
                     )
                 ),
             ],
@@ -340,7 +353,7 @@ def generate_one_image(
 def generate_manual_image(
     client: Any,
     *,
-    reference_part: Any,
+    reference_parts: list[Any],
     prompt: str,
     output_path: Path,
 ) -> Path:
@@ -349,13 +362,19 @@ def generate_manual_image(
     model_name = os.environ.get("MANUAL_REALTIME_MODEL_ID") or os.environ.get("REALTIME_MODEL_ID")
     if not model_name:
         raise SystemExit("MANUAL_REALTIME_MODEL_ID must be set for manual image generation.")
+    if len(reference_parts) != len(MASCOT_REFERENCE_IMAGES):
+        raise SystemExit(
+            "reference_parts must contain exactly the fixed three mascot reference inputs."
+        )
 
     contents = [
         types.Content(
             role="user",
             parts=[
-                reference_part,
-                types.Part.from_text(text=build_image_prompt(prompt)),
+                *reference_parts,
+                types.Part.from_text(
+                    text=build_image_prompt(prompt, include_reference_guidance=True)
+                ),
             ],
         )
     ]
@@ -446,18 +465,28 @@ def ensure_reference_uploaded(bucket: Any, local_reference: Path, prefix: str) -
 
 def build_jsonl_lines(
     plan: dict[str, Any],
-    reference_uri: str,
+    reference_uri: str | list[str],
     generate_thumbnail: bool,
     beat_file: Path | None = None,
 ) -> tuple[list[str], list[str]]:
     video = plan["video"]
     image_cfg = plan["image_generation"]
-    reference_part = {
-        "fileData": {
-            "mimeType": image_cfg.get("reference_image_mime_type", "image/png"),
-            "fileUri": reference_uri,
+    normalized_references = normalize_reference_images(image_cfg)
+    reference_uris = [reference_uri] if isinstance(reference_uri, str) else list(reference_uri)
+    if len(reference_uris) != len(normalized_references.reference_images):
+        raise SystemExit(
+            "Reference URI count must match normalized reference image count "
+            f"({len(reference_uris)} != {len(normalized_references.reference_images)})."
+        )
+    reference_parts = [
+        {
+            "fileData": {
+                "mimeType": reference.mime_type,
+                "fileUri": uri,
+            }
         }
-    }
+        for reference, uri in zip(normalized_references.reference_images, reference_uris)
+    ]
     generation_config: dict[str, Any] = {
         "responseModalities": image_cfg.get("response_modalities", ["IMAGE"]),
         "imageConfig": {"aspectRatio": video.get("aspect_ratio", "16:9")},
@@ -475,12 +504,14 @@ def build_jsonl_lines(
                 {
                     "role": "user",
                     "parts": [
-                        reference_part,
+                        *reference_parts,
                         {
                             "text": build_image_prompt(
                                 beat["prompt"],
                                 text_policy=policy,
                                 exact_text=beat.get("text"),
+                                visual_treatment=normalized_references.visual_treatment,
+                                include_reference_guidance=bool(reference_parts),
                             )
                         },
                     ],
@@ -511,12 +542,14 @@ def build_jsonl_lines(
                 {
                     "role": "user",
                     "parts": [
-                        reference_part,
+                        *reference_parts,
                         {
                             "text": build_image_prompt(
                                 video["thumbnail_prompt"],
                                 text_policy=policy,
                                 exact_text=thumb_text,
+                                visual_treatment=normalized_references.visual_treatment,
+                                include_reference_guidance=bool(reference_parts),
                             )
                         },
                     ],

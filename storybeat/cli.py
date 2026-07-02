@@ -28,11 +28,9 @@ from .io import load_json, resolve_reference_path, save_json
 from .manifest import load_assets_manifest, set_audio_asset, set_image_asset
 from .paths import default_render_output_for_timeline, paths_for_plan_from_cwd
 from .plans import load_plan
+from .references import MASCOT_REFERENCE_IMAGES, normalize_reference_images, resolve_reference_image_path
 from .render import render_video
 from .timeline import resolve_timeline
-
-MANUAL_REFERENCE_IMAGE_PATH = Path(__file__).resolve().parents[1] / "references" / "handdrawn_stick_figure_style.png"
-
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -147,6 +145,38 @@ def _defaulted_timeline_output(args: argparse.Namespace) -> Path:
     return args.output or _defaults_for_args(args).timeline
 
 
+def _normalized_reference_paths(plan_path: Path, image_generation: dict) -> list[Path]:
+    normalized = normalize_reference_images(image_generation)
+    return [
+        resolve_reference_image_path(plan_path, reference.path)
+        for reference in normalized.reference_images
+    ]
+
+
+def _manual_reference_paths() -> list[Path]:
+    return [
+        resolve_reference_image_path(Path.cwd() / "manual_prompt.json", reference.path)
+        for reference in MASCOT_REFERENCE_IMAGES
+    ]
+
+
+def _emit_reference_debug(image_generation: dict) -> None:
+    if not (
+        os.environ.get("STORYBEAT_VERBOSE")
+        or os.environ.get("STORYBEAT_DEBUG_REFERENCES")
+    ):
+        return
+    normalized = normalize_reference_images(image_generation)
+    if normalized.reference_images:
+        selected = ", ".join(
+            f"{reference.role}:{reference.path}"
+            for reference in normalized.reference_images
+        )
+        print(f"Selected reference images: {selected}")
+    else:
+        print("Selected reference images: none")
+
+
 def _missing_image_beat_ids(plan: dict, manifest: dict) -> list[str]:
     generated_ids = {
         item.get("beat_id")
@@ -212,14 +242,19 @@ def run_vertex_images(args: argparse.Namespace) -> int:
 
     plan = load_plan(args.plan)
     image_generation = plan["image_generation"]
+    _emit_reference_debug(image_generation)
     output_dir = _defaulted_images_dir(args)
     assets_manifest = _defaulted_assets_manifest(args)
     manifest = load_assets_manifest(assets_manifest)
-    reference_path = resolve_reference_path(args.plan, image_generation["reference_image_path"])
-    reference_part = types.Part.from_bytes(
-        mime_type=image_generation["reference_image_mime_type"],
-        data=reference_path.read_bytes(),
-    )
+    normalized_references = normalize_reference_images(image_generation)
+    reference_paths = _normalized_reference_paths(args.plan, image_generation)
+    reference_parts = [
+        types.Part.from_bytes(
+            mime_type=reference.mime_type,
+            data=reference_path.read_bytes(),
+        )
+        for reference, reference_path in zip(normalized_references.reference_images, reference_paths)
+    ]
     cfg = get_config()
     client = genai.Client(
         vertexai=True,
@@ -242,7 +277,7 @@ def run_vertex_images(args: argparse.Namespace) -> int:
             output_path = generate_one_image(
                 client,
                 plan=plan,
-                reference_part=reference_part,
+                reference_parts=reference_parts,
                 prompt=beat["prompt"],
                 output_base=output_dir / beat_id,
                 text_policy=policy,
@@ -261,7 +296,7 @@ def run_vertex_images(args: argparse.Namespace) -> int:
             thumbnail_path = generate_one_image(
                 client,
                 plan=plan,
-                reference_part=reference_part,
+                reference_parts=reference_parts,
                 prompt=plan["video"]["thumbnail_prompt"],
                 output_base=output_dir / "thumbnail",
                 text_policy=policy,
@@ -285,13 +320,13 @@ def run_prompt_image(args: argparse.Namespace) -> int:
     from google import genai
     from google.genai import types
 
-    reference_path = MANUAL_REFERENCE_IMAGE_PATH
-    if not reference_path.is_file():
-        raise SystemExit(f"Reference image not found: {reference_path}")
-    reference_part = types.Part.from_bytes(
-        mime_type="image/png",
-        data=reference_path.read_bytes(),
-    )
+    reference_parts = [
+        types.Part.from_bytes(
+            mime_type=reference.mime_type,
+            data=reference_path.read_bytes(),
+        )
+        for reference, reference_path in zip(MASCOT_REFERENCE_IMAGES, _manual_reference_paths())
+    ]
     api_key = os.environ.get("GOOGLE_CLOUD_API_KEY") or os.environ.get("GEMINI_API_KEY")
     if api_key:
         client = genai.Client(vertexai=True, api_key=api_key)
@@ -305,7 +340,7 @@ def run_prompt_image(args: argparse.Namespace) -> int:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     generate_manual_image(
         client,
-        reference_part=reference_part,
+        reference_parts=reference_parts,
         prompt=args.prompt,
         output_path=output_path,
     )
@@ -316,6 +351,7 @@ def run_batch_images(args: argparse.Namespace) -> int:
     load_dotenv()
     cfg = get_config()
     plan = load_plan(args.plan)
+    _emit_reference_debug(plan["image_generation"])
     output_dir = _defaulted_images_dir(args)
     assets_manifest = _defaulted_assets_manifest(args)
     manifest = load_assets_manifest(assets_manifest)
@@ -346,7 +382,10 @@ def run_batch_images(args: argparse.Namespace) -> int:
             job._gca_resource = fresh._gca_resource
         beat_ids, _ = build_jsonl_lines(
             plan,
-            "gs://placeholder/reference.png",
+            [
+                f"gs://placeholder/reference-{index}.png"
+                for index, _ in enumerate(normalize_reference_images(plan["image_generation"]).reference_images)
+            ],
             args.generate_thumbnail,
             beat_file=beat_file,
         )
@@ -356,11 +395,14 @@ def run_batch_images(args: argparse.Namespace) -> int:
         return 0
 
     image_cfg = plan["image_generation"]
-    reference_path = resolve_reference_path(args.plan, image_cfg["reference_image_path"])
-    reference_uri = ensure_reference_uploaded(bucket, reference_path, cfg["reference_prefix"])
+    reference_paths = _normalized_reference_paths(args.plan, image_cfg)
+    reference_uris = [
+        ensure_reference_uploaded(bucket, reference_path, cfg["reference_prefix"])
+        for reference_path in reference_paths
+    ]
     beat_ids, jsonl_lines = build_jsonl_lines(
         plan,
-        reference_uri,
+        reference_uris,
         args.generate_thumbnail,
         beat_file=beat_file,
     )

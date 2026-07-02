@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 from storybeat.cli import main
+from storybeat.references import MASCOT_REFERENCE_IMAGES
 
 
 class StorybeatCliTest(unittest.TestCase):
@@ -27,8 +28,8 @@ class StorybeatCliTest(unittest.TestCase):
                             "fps": 30,
                         },
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -112,8 +113,8 @@ class StorybeatCliTest(unittest.TestCase):
                             "fps": 30,
                         },
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -189,8 +190,8 @@ class StorybeatCliTest(unittest.TestCase):
                             "fps": 30,
                         },
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -364,8 +365,8 @@ class StorybeatCliTest(unittest.TestCase):
                         "schema_version": "5.1",
                         "video": {"video_format": "youtube_long_form", "aspect_ratio": "16:9", "fps": 30},
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -378,8 +379,19 @@ class StorybeatCliTest(unittest.TestCase):
             )
 
             with mock.patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
-                with self.assertRaisesRegex(SystemExit, "Reference image not found"):
-                    main(["vertex-images", "--plan", str(plan_path)])
+                exit_code = main(
+                    [
+                        "vertex-images",
+                        "--plan",
+                        str(plan_path),
+                        "--output-dir",
+                        str(Path(tmp) / "images"),
+                        "--assets-manifest",
+                        str(Path(tmp) / "manifest.json"),
+                    ]
+                )
+
+        self.assertEqual(exit_code, 0)
 
     def test_vertex_thumbnail_only_requires_thumbnail_text(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -398,8 +410,8 @@ class StorybeatCliTest(unittest.TestCase):
                             "thumbnail_text": "WHY CAN'T I START?",
                         },
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -439,9 +451,10 @@ class StorybeatCliTest(unittest.TestCase):
     def test_prompt_image_command_writes_to_requested_output_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            reference_path = root / "references" / "handdrawn_stick_figure_style.png"
-            reference_path.parent.mkdir(parents=True)
-            reference_path.write_bytes(b"png")
+            for reference in MASCOT_REFERENCE_IMAGES:
+                reference_path = root / reference.path
+                reference_path.parent.mkdir(parents=True, exist_ok=True)
+                reference_path.write_bytes(reference.role.encode("utf-8"))
             output_path = root / "output" / "manual_generation" / "manual.png"
 
             with mock.patch.object(Path, "cwd", return_value=root):
@@ -476,6 +489,7 @@ class StorybeatCliTest(unittest.TestCase):
 
             self.assertEqual(exit_code, 0)
             self.assertTrue(output_path.is_file())
+            self.assertEqual(len(generate.call_args.kwargs["reference_parts"]), 3)
             self.assertEqual(output_path.read_bytes(), b"image-bytes")
             generate.assert_called_once()
 
@@ -490,8 +504,8 @@ class StorybeatCliTest(unittest.TestCase):
                         "schema_version": "5.1",
                         "video": {"video_format": "youtube_long_form", "aspect_ratio": "16:9", "fps": 30},
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -574,8 +588,8 @@ class StorybeatCliTest(unittest.TestCase):
                         "schema_version": "5.1",
                         "video": {"video_format": "youtube_long_form", "aspect_ratio": "16:9", "fps": 30},
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -637,8 +651,8 @@ class StorybeatCliTest(unittest.TestCase):
                         "schema_version": "5.1",
                         "video": {"video_format": "youtube_long_form", "aspect_ratio": "16:9", "fps": 30},
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -680,8 +694,8 @@ class StorybeatCliTest(unittest.TestCase):
                         "schema_version": "5.1",
                         "video": {"video_format": "youtube_long_form", "aspect_ratio": "16:9", "fps": 30},
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -727,8 +741,8 @@ class StorybeatCliTest(unittest.TestCase):
                         "schema_version": "5.1",
                         "video": {"video_format": "youtube_long_form", "aspect_ratio": "16:9", "fps": 30},
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -800,8 +814,8 @@ class StorybeatCliTest(unittest.TestCase):
                         "schema_version": "5.1",
                         "video": {"video_format": "youtube_long_form", "aspect_ratio": "16:9", "fps": 30},
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -861,8 +875,8 @@ class StorybeatCliTest(unittest.TestCase):
                         "schema_version": "5.1",
                         "video": {"video_format": "youtube_long_form", "aspect_ratio": "16:9", "fps": 30},
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -932,8 +946,8 @@ class StorybeatCliTest(unittest.TestCase):
                         "schema_version": "5.1",
                         "video": {"video_format": "youtube_long_form", "aspect_ratio": "16:9", "fps": 30},
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -991,8 +1005,8 @@ class StorybeatCliTest(unittest.TestCase):
                         "schema_version": "5.1",
                         "video": {"video_format": "youtube_long_form", "aspect_ratio": "16:9", "fps": 30},
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },
@@ -1036,8 +1050,8 @@ class StorybeatCliTest(unittest.TestCase):
                         "schema_version": "5.1",
                         "video": {"video_format": "youtube_long_form", "aspect_ratio": "16:9", "fps": 30},
                         "image_generation": {
-                            "reference_image_path": "style.png",
-                            "reference_image_mime_type": "image/png",
+                            "visual_treatment": "hand_drawn_mascot_storytelling",
+                            "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                             "response_modalities": ["IMAGE"],
                             "system_instruction": "Draw.",
                         },

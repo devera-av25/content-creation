@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 
 import generate_batch_prediction as batch
+from storybeat.references import MASCOT_REFERENCE_IMAGES
 
 
 class BatchPredictionSchemaTest(unittest.TestCase):
@@ -16,7 +17,8 @@ class BatchPredictionSchemaTest(unittest.TestCase):
                 "thumbnail_text": "WHY CAN'T I START?",
             },
             "image_generation": {
-                "reference_image_mime_type": "image/png",
+                "visual_treatment": "hand_drawn_mascot_storytelling",
+                "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                 "response_modalities": ["IMAGE"],
                 "system_instruction": "Draw simply.",
             },
@@ -26,7 +28,13 @@ class BatchPredictionSchemaTest(unittest.TestCase):
         }
 
         beat_ids, lines = batch.build_jsonl_lines(
-            plan, "gs://bucket/reference.png", generate_thumbnail=True
+            plan,
+            [
+                "gs://bucket/identity.png",
+                "gs://bucket/pose.png",
+                "gs://bucket/grammar.png",
+            ],
+            generate_thumbnail=True,
         )
 
         self.assertEqual(beat_ids, ["beat_001", "thumbnail"])
@@ -35,8 +43,12 @@ class BatchPredictionSchemaTest(unittest.TestCase):
         self.assertNotIn("contents", row)
         request = row["request"]
         self.assertEqual(
-            request["contents"][0]["parts"][0]["fileData"],
-            {"mimeType": "image/png", "fileUri": "gs://bucket/reference.png"},
+            [part["fileData"]["fileUri"] for part in request["contents"][0]["parts"][:3]],
+            [
+                "gs://bucket/identity.png",
+                "gs://bucket/pose.png",
+                "gs://bucket/grammar.png",
+            ],
         )
         self.assertEqual(
             request["generationConfig"],
@@ -48,13 +60,86 @@ class BatchPredictionSchemaTest(unittest.TestCase):
         self.assertEqual(
             request["systemInstruction"]["parts"][0]["text"], "Draw simply."
         )
-        prompt_text = request["contents"][0]["parts"][1]["text"]
+        prompt_text = request["contents"][0]["parts"][3]["text"]
         self.assertIn("Do not create photorealistic", prompt_text)
         self.assertIn("Scene: first", prompt_text)
 
         thumbnail_request = json.loads(lines[1])["request"]
-        thumbnail_prompt = thumbnail_request["contents"][0]["parts"][1]["text"]
+        thumbnail_prompt = thumbnail_request["contents"][0]["parts"][3]["text"]
         self.assertIn("Must include this exact readable text: WHY CAN'T I START?", thumbnail_prompt)
+
+    def test_build_jsonl_lines_sends_multiple_reference_uris_in_order(self):
+        plan = {
+            "video": {
+                "fps": 30,
+                "aspect_ratio": "9:16",
+            },
+            "image_generation": {
+                "visual_treatment": "hand_drawn_mascot_storytelling",
+                "reference_images": [
+                    {
+                        "path": "references/mascot/brand_identity_sheet_for_mascot.png",
+                        "mime_type": "image/png",
+                        "role": "character_identity",
+                    },
+                    {
+                        "path": "references/mascot/expressions_actions_and_interactions_guide.png",
+                        "mime_type": "image/png",
+                        "role": "pose_expression_interaction",
+                    },
+                    {
+                        "path": "references/mascot/visual_language_composition_guide.png",
+                        "mime_type": "image/png",
+                        "role": "visual_grammar",
+                    },
+                ],
+                "response_modalities": ["IMAGE"],
+                "system_instruction": "Draw simply.",
+            },
+            "visual_beats": [
+                {"beat_id": "beat_001", "prompt": "first"},
+            ],
+        }
+
+        beat_ids, lines = batch.build_jsonl_lines(
+            plan,
+            [
+                "gs://bucket/identity.png",
+                "gs://bucket/pose.png",
+                "gs://bucket/grammar.png",
+            ],
+            generate_thumbnail=False,
+        )
+
+        self.assertEqual(beat_ids, ["beat_001"])
+        request = json.loads(lines[0])["request"]
+        parts = request["contents"][0]["parts"]
+        self.assertEqual(
+            [part["fileData"]["fileUri"] for part in parts[:3]],
+            [
+                "gs://bucket/identity.png",
+                "gs://bucket/pose.png",
+                "gs://bucket/grammar.png",
+            ],
+        )
+        prompt_text = parts[3]["text"]
+        self.assertEqual(prompt_text.count("Use all three attached images together"), 1)
+        self.assertIn("Scene: first", prompt_text)
+
+    def test_build_jsonl_lines_rejects_empty_references(self):
+        plan = {
+            "video": {"fps": 30, "aspect_ratio": "9:16"},
+            "image_generation": {
+                "visual_treatment": "hand_drawn_mascot_storytelling",
+                "reference_images": [],
+                "response_modalities": ["IMAGE"],
+                "system_instruction": "Draw.",
+            },
+            "visual_beats": [{"beat_id": "beat_001", "prompt": "first"}],
+        }
+
+        with self.assertRaisesRegex(SystemExit, "exactly 3 mascot reference images"):
+            batch.build_jsonl_lines(plan, [], generate_thumbnail=False)
 
     def test_extract_image_from_row_reads_current_response_schema(self):
         row = {
@@ -91,7 +176,8 @@ class BatchPredictionSchemaTest(unittest.TestCase):
                 "thumbnail_text": "WHY CAN'T I START?",
             },
             "image_generation": {
-                "reference_image_mime_type": "image/png",
+                "visual_treatment": "hand_drawn_mascot_storytelling",
+                "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                 "response_modalities": ["IMAGE"],
                 "system_instruction": "Draw simply.",
             },
@@ -117,7 +203,11 @@ class BatchPredictionSchemaTest(unittest.TestCase):
 
             beat_ids, lines = batch.build_jsonl_lines(
                 plan,
-                "gs://bucket/reference.png",
+                [
+                    "gs://bucket/identity.png",
+                    "gs://bucket/pose.png",
+                    "gs://bucket/grammar.png",
+                ],
                 generate_thumbnail=False,
                 beat_file=beat_file,
             )
@@ -128,7 +218,11 @@ class BatchPredictionSchemaTest(unittest.TestCase):
     def test_build_jsonl_lines_rejects_unknown_beats_in_file(self):
         plan = {
             "video": {"fps": 30, "aspect_ratio": "16:9"},
-            "image_generation": {"response_modalities": ["IMAGE"]},
+            "image_generation": {
+                "visual_treatment": "hand_drawn_mascot_storytelling",
+                "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
+                "response_modalities": ["IMAGE"],
+            },
             "visual_beats": [{"beat_id": "beat_001", "prompt": "first"}],
         }
 
@@ -139,7 +233,11 @@ class BatchPredictionSchemaTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "Unknown beat_id"):
                 batch.build_jsonl_lines(
                     plan,
-                    "gs://bucket/reference.png",
+                    [
+                        "gs://bucket/identity.png",
+                        "gs://bucket/pose.png",
+                        "gs://bucket/grammar.png",
+                    ],
                     generate_thumbnail=False,
                     beat_file=beat_file,
                 )

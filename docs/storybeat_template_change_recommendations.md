@@ -232,11 +232,11 @@ The existing silent validation checklist is comprehensive, but a structurally va
 
 ---
 
-## Priority 6 — Clarify the allowed reference path versus forbidden generated paths
+## Priority 6 — Clarify allowed reference paths versus forbidden generated paths
 
 ### Issue
 
-The template says generated file paths should not appear in the production plan. That is correct. But the required schema includes a fixed `reference_image_path`, which is a file path.
+The template says generated file paths should not appear in the production plan. That is correct. New-format plans may still include curated project reference paths inside `image_generation.reference_images`.
 
 ### Recommendation
 
@@ -245,7 +245,7 @@ Make the distinction explicit.
 ### Replace the broad prohibition with
 
 ```text
-Do not include generated output, render, audio, image-asset, or manifest file paths in the production plan. The required `image_generation.reference_image_path` is the sole permitted file-path field.
+Do not include generated output, render, audio, image-asset, or manifest file paths in the production plan. Curated project reference paths are permitted only inside `image_generation.reference_images`, with exactly the fixed three mascot references. Legacy `reference_image_path` is not accepted.
 ```
 
 ---
