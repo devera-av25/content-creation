@@ -171,7 +171,7 @@ class StorybeatCliTest(unittest.TestCase):
                 (root / "output" / "plan_1000001" / "manifests" / "resolved_timeline.json").is_file()
             )
 
-    def test_timeline_command_warns_when_pacing_fallback_is_used(self):
+    def test_timeline_command_rejects_when_visual_holds_exceed_cap(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             plan_path = root / "input" / "plan_1000001.json"
@@ -249,16 +249,8 @@ class StorybeatCliTest(unittest.TestCase):
             )
 
             with mock.patch.object(Path, "cwd", return_value=root):
-                with mock.patch("builtins.print") as print_mock:
-                    exit_code = main(["timeline", "--plan", str(plan_path)])
-
-            self.assertEqual(exit_code, 0)
-            self.assertTrue(
-                (root / "output" / "plan_1000001" / "manifests" / "resolved_timeline.json").is_file()
-            )
-            self.assertTrue(
-                any("Falling back to uncapped allocation" in str(call.args[0]) for call in print_mock.call_args_list)
-            )
+                with self.assertRaisesRegex(SystemExit, "cannot fit within the 90-frame cap"):
+                    main(["timeline", "--plan", str(plan_path)])
 
     def test_render_command_can_write_segment_exports(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -409,11 +410,11 @@ def run_batch_images(args: argparse.Namespace) -> int:
     print(f"Built {len(jsonl_lines)} JSONL entries")
 
     jsonl_filename = f"batch_{Path(args.plan).stem}_{uuid.uuid4().hex[:8]}.jsonl"
-    local_jsonl = Path(f"/tmp/{jsonl_filename}")
-    local_jsonl.write_text("\n".join(jsonl_lines) + "\n", encoding="utf-8")
-    jsonl_uri = upload_file_to_gcs(bucket, local_jsonl, f"{cfg['jsonl_prefix']}/{jsonl_filename}")
+    with tempfile.TemporaryDirectory(prefix="storybeat_batch_") as tmp_dir:
+        local_jsonl = Path(tmp_dir) / jsonl_filename
+        local_jsonl.write_text("\n".join(jsonl_lines) + "\n", encoding="utf-8")
+        jsonl_uri = upload_file_to_gcs(bucket, local_jsonl, f"{cfg['jsonl_prefix']}/{jsonl_filename}")
     print(f"Uploaded JSONL to {jsonl_uri}")
-    local_jsonl.unlink(missing_ok=True)
 
     job = submit_batch_job(cfg, jsonl_uri)
     if args.no_poll:

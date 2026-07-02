@@ -150,7 +150,8 @@ class StorybeatCoreTest(unittest.TestCase):
             },
         }
 
-        settings = resolve_google_cloud_tts_settings(tts_config, segment)
+        with mock.patch.dict("storybeat.audio.os.environ", {}, clear=True):
+            settings = resolve_google_cloud_tts_settings(tts_config, segment)
 
         self.assertEqual(settings["voice_name"], "fil-PH-Standard-A")
         self.assertEqual(settings["language_code"], "en-US")
@@ -189,16 +190,40 @@ class StorybeatCoreTest(unittest.TestCase):
     def test_batch_model_uses_batch_model_id(self):
         with mock.patch.dict(
             "storybeat.images.os.environ",
-            {"REALTIME_MODEL_ID": "env-realtime-model", "BATCH_MODEL_ID": "env-batch-model"},
+            {
+                "REALTIME_MODEL_ID": "env-realtime-model",
+                "BATCH_MODEL_ID": "env-batch-model",
+                "GCP_PROJECT_ID": "env-project",
+                "GCS_BUCKET_NAME": "env-bucket",
+            },
             clear=True,
         ):
             config = get_config()
 
         self.assertEqual(config["model_id"], "env-batch-model")
+        self.assertEqual(config["project_id"], "env-project")
+        self.assertEqual(config["bucket_name"], "env-bucket")
 
     def test_batch_model_requires_batch_model_id(self):
         with mock.patch.dict("storybeat.images.os.environ", {}, clear=True):
             with self.assertRaisesRegex(SystemExit, "BATCH_MODEL_ID must be set"):
+                get_config()
+
+    def test_batch_config_requires_cloud_project_and_bucket(self):
+        with mock.patch.dict(
+            "storybeat.images.os.environ",
+            {"BATCH_MODEL_ID": "env-batch-model"},
+            clear=True,
+        ):
+            with self.assertRaisesRegex(SystemExit, "GCP_PROJECT_ID must be set"):
+                get_config()
+
+        with mock.patch.dict(
+            "storybeat.images.os.environ",
+            {"BATCH_MODEL_ID": "env-batch-model", "GCP_PROJECT_ID": "env-project"},
+            clear=True,
+        ):
+            with self.assertRaisesRegex(SystemExit, "GCS_BUCKET_NAME must be set"):
                 get_config()
 
     def test_generate_one_image_uses_realtime_model_id(self):
@@ -521,7 +546,8 @@ class StorybeatCoreTest(unittest.TestCase):
             },
         }
 
-        request = build_google_cloud_tts_request(tts_config, segment)
+        with mock.patch.dict("storybeat.audio.os.environ", {}, clear=True):
+            request = build_google_cloud_tts_request(tts_config, segment)
 
         self.assertEqual(
             request["input"],

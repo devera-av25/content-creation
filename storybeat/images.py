@@ -429,9 +429,9 @@ def get_config() -> dict[str, Any]:
     if not model_id:
         raise SystemExit("BATCH_MODEL_ID must be set.")
     return {
-        "project_id": _env_or("GCP_PROJECT_ID", "starlit-road-500205-h1"),
+        "project_id": _required_env("GCP_PROJECT_ID"),
         "region": _env_or("GCP_REGION", "us-central1"),
-        "bucket_name": _env_or("GCS_BUCKET_NAME", "reels-thumbnails"),
+        "bucket_name": _required_env("GCS_BUCKET_NAME"),
         "reference_prefix": _env_or("GCS_REFERENCE_PREFIX", "batch-references"),
         "jsonl_prefix": _env_or("GCS_JSONL_PREFIX", "batch-jsonl"),
         "result_prefix": _env_or("GCS_RESULT_PREFIX", "batch-results"),

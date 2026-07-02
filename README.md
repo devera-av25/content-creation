@@ -76,18 +76,18 @@ python -m storybeat run \
 
 ```bash
 python -m storybeat run \
-  --plan input/plan_s100005.json \
+  --plan input/splan_0.json \
   --generate-thumbnail \
   --missing-image-retry-attempts 5 \
   --missing-image-retry-delay-seconds 90 \
-  --video-output output/plan_s100005/final_video.mp4
+  --video-output output/splan_0/final_video.mp4
 ```
 
 ### Full Pipeline Without Rendering
 
 ```bash
 python -m storybeat run \
-  --plan input/plan_s100005.json \
+  --plan input/splan_0.json \
   --generate-thumbnail
 ```
 
