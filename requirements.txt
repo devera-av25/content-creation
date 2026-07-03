@@ -8,5 +8,9 @@ google-cloud-texttospeech>=2.16.0
 google-cloud-aiplatform>=1.38.0
 google-cloud-storage>=2.0.0
 
+# Local browser GUI
+fastapi>=0.139.0
+uvicorn>=0.49.0
+
 # The optional MP4 renderer also requires FFmpeg installed separately
 # and available on your terminal PATH. It is not installed through pip.

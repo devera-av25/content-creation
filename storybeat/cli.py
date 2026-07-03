@@ -7,6 +7,7 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
+from typing import Callable
 
 from dotenv import load_dotenv
 
@@ -32,6 +33,8 @@ from .plans import load_plan
 from .references import MASCOT_REFERENCE_IMAGES, normalize_reference_images, resolve_reference_image_path
 from .render import render_video
 from .timeline import resolve_timeline
+
+ProgressCallback = Callable[[str, str, str | None], None]
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -118,6 +121,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Initial delay before retrying a rate-limited missing image asset; doubles after each retry.",
     )
     run.add_argument("--overwrite", action="store_true")
+
+    gui = subparsers.add_parser("gui", help="Start the local Storybeat browser UI.")
+    gui.add_argument("--host", default="127.0.0.1")
+    gui.add_argument("--port", type=int, default=5055)
+    gui.add_argument("--project-root", type=Path, default=None)
 
     return parser
 
@@ -525,7 +533,10 @@ def run_render(args: argparse.Namespace) -> int:
     return 0
 
 
-def run_pipeline(args: argparse.Namespace) -> int:
+def run_pipeline(args: argparse.Namespace, progress: ProgressCallback | None = None) -> int:
+    if progress is None:
+        progress = lambda _step_id, _status, _detail=None: None
+
     defaults = paths_for_plan_from_cwd(args.plan, output_root=args.output_root)
     image_args = argparse.Namespace(
         plan=args.plan,
@@ -550,8 +561,19 @@ def run_pipeline(args: argparse.Namespace) -> int:
         assets_manifest=args.assets_manifest or defaults.assets_manifest,
         output=args.timeline_output or defaults.timeline,
     )
+    progress("validate", "running", "Loading plan JSON")
+    load_plan(args.plan)
+    progress("validate", "done", "Plan loaded")
+
+    progress(
+        "images",
+        "running",
+        "Live Vertex images" if args.image_mode == "vertex" else "Batch images",
+    )
     if args.image_mode == "vertex":
         run_vertex_images(image_args)
+        progress("images", "done", "Images generated")
+        progress("retry_images", "skipped", "Vertex mode does not use missing-image retry")
     else:
         run_batch_images(
             argparse.Namespace(
@@ -565,11 +587,16 @@ def run_pipeline(args: argparse.Namespace) -> int:
                 extract_only=None,
             )
         )
+        progress("images", "done", "Batch image step finished")
         if not args.no_retry_missing_images:
             plan = load_plan(args.plan)
             assets_manifest = args.assets_manifest or defaults.assets_manifest
             manifest = load_assets_manifest(assets_manifest)
             missing_beat_ids = _missing_image_beat_ids(plan, manifest)
+            if missing_beat_ids:
+                progress("retry_images", "running", f"{len(missing_beat_ids)} missing image(s)")
+            else:
+                progress("retry_images", "skipped", "No missing image assets")
             if missing_beat_ids:
                 print(
                     "Retrying missing image assets with online Vertex generation: "
@@ -591,9 +618,18 @@ def run_pipeline(args: argparse.Namespace) -> int:
                     attempts=args.missing_image_retry_attempts,
                     delay_seconds=args.missing_image_retry_delay_seconds,
                 )
+            if missing_beat_ids:
+                progress("retry_images", "done", "Missing images retried")
+        else:
+            progress("retry_images", "skipped", "Missing-image retry disabled")
+    progress("audio", "running", "Generating narration audio")
     run_audio(audio_args)
+    progress("audio", "done", "Audio assets ready")
+    progress("timeline", "running", "Resolving timeline")
     run_timeline(timeline_args)
+    progress("timeline", "done", "Timeline resolved")
     if args.video_output:
+        progress("render", "running", "Rendering video")
         render_args = argparse.Namespace(
             timeline=args.timeline_output or defaults.timeline,
             output=args.video_output,
@@ -601,7 +637,17 @@ def run_pipeline(args: argparse.Namespace) -> int:
             segment_dir=args.segment_dir,
         )
         run_render(render_args)
+        progress("render", "done", "Video rendered")
+    else:
+        progress("render", "skipped", "No video output selected")
+    progress("outputs", "done", "Outputs refreshed")
     return 0
+
+
+def run_gui(args: argparse.Namespace) -> int:
+    from .gui import serve_gui
+
+    return serve_gui(args)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -615,6 +661,7 @@ def main(argv: list[str] | None = None) -> int:
         "timeline": run_timeline,
         "render": run_render,
         "run": run_pipeline,
+        "gui": run_gui,
     }
     return handlers[args.command](args)
 

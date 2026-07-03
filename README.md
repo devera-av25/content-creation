@@ -63,6 +63,33 @@ longer accepted by the Storybeat plan loader.
 
 ## Most Common Runs
 
+### Local Browser GUI
+
+Start the local dashboard:
+
+```bash
+python -m storybeat gui
+```
+
+Then open:
+
+```text
+http://127.0.0.1:5055
+```
+
+The GUI can load, edit, validate, and save a plan JSON, then run individual
+pipeline steps or the full pipeline with structured progress. Logs are kept in
+the debug details panel. The output browser points at `output/<plan_stem>/` and
+can preview generated images, videos, JSON, text, and logs. It binds to
+localhost only.
+
+GUI output paths are derived from the selected plan filename:
+
+- output folder: `output/<plan_stem>/`
+- final video: `output/<plan_stem>/final_video.mp4`
+- resolved timeline: `output/<plan_stem>/manifests/resolved_timeline.json`
+- audio/video segments: `output/<plan_stem>/segments/`
+
 ### Full Pipeline With Final Video
 
 ```bash

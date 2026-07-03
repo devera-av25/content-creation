@@ -10,6 +10,9 @@ from storybeat.references import MASCOT_REFERENCE_IMAGES
 
 
 class StorybeatCliTest(unittest.TestCase):
+    def test_gui_command_with_port_zero_returns_without_running_server(self):
+        self.assertEqual(main(["gui", "--host", "127.0.0.1", "--port", "0"]), 0)
+
     def test_timeline_command_writes_resolved_timeline(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
