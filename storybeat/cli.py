@@ -3,9 +3,11 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import tempfile
 import time
 import uuid
 from pathlib import Path
+from typing import Callable
 
 from dotenv import load_dotenv
 
@@ -28,11 +30,11 @@ from .io import load_json, resolve_reference_path, save_json
 from .manifest import load_assets_manifest, set_audio_asset, set_image_asset
 from .paths import default_render_output_for_timeline, paths_for_plan_from_cwd
 from .plans import load_plan
+from .references import MASCOT_REFERENCE_IMAGES, normalize_reference_images, resolve_reference_image_path
 from .render import render_video
 from .timeline import resolve_timeline
 
-MANUAL_REFERENCE_IMAGE_PATH = Path(__file__).resolve().parents[1] / "references" / "handdrawn_stick_figure_style.png"
-
+ProgressCallback = Callable[[str, str, str | None], None]
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -120,6 +122,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.add_argument("--overwrite", action="store_true")
 
+    gui = subparsers.add_parser("gui", help="Start the local Storybeat browser UI.")
+    gui.add_argument("--host", default="127.0.0.1")
+    gui.add_argument("--port", type=int, default=5055)
+    gui.add_argument("--project-root", type=Path, default=None)
+
     return parser
 
 
@@ -145,6 +152,38 @@ def _defaulted_beat_file(args: argparse.Namespace) -> Path:
 
 def _defaulted_timeline_output(args: argparse.Namespace) -> Path:
     return args.output or _defaults_for_args(args).timeline
+
+
+def _normalized_reference_paths(plan_path: Path, image_generation: dict) -> list[Path]:
+    normalized = normalize_reference_images(image_generation)
+    return [
+        resolve_reference_image_path(plan_path, reference.path)
+        for reference in normalized.reference_images
+    ]
+
+
+def _manual_reference_paths() -> list[Path]:
+    return [
+        resolve_reference_image_path(Path.cwd() / "manual_prompt.json", reference.path)
+        for reference in MASCOT_REFERENCE_IMAGES
+    ]
+
+
+def _emit_reference_debug(image_generation: dict) -> None:
+    if not (
+        os.environ.get("STORYBEAT_VERBOSE")
+        or os.environ.get("STORYBEAT_DEBUG_REFERENCES")
+    ):
+        return
+    normalized = normalize_reference_images(image_generation)
+    if normalized.reference_images:
+        selected = ", ".join(
+            f"{reference.role}:{reference.path}"
+            for reference in normalized.reference_images
+        )
+        print(f"Selected reference images: {selected}")
+    else:
+        print("Selected reference images: none")
 
 
 def _missing_image_beat_ids(plan: dict, manifest: dict) -> list[str]:
@@ -212,14 +251,19 @@ def run_vertex_images(args: argparse.Namespace) -> int:
 
     plan = load_plan(args.plan)
     image_generation = plan["image_generation"]
+    _emit_reference_debug(image_generation)
     output_dir = _defaulted_images_dir(args)
     assets_manifest = _defaulted_assets_manifest(args)
     manifest = load_assets_manifest(assets_manifest)
-    reference_path = resolve_reference_path(args.plan, image_generation["reference_image_path"])
-    reference_part = types.Part.from_bytes(
-        mime_type=image_generation["reference_image_mime_type"],
-        data=reference_path.read_bytes(),
-    )
+    normalized_references = normalize_reference_images(image_generation)
+    reference_paths = _normalized_reference_paths(args.plan, image_generation)
+    reference_parts = [
+        types.Part.from_bytes(
+            mime_type=reference.mime_type,
+            data=reference_path.read_bytes(),
+        )
+        for reference, reference_path in zip(normalized_references.reference_images, reference_paths)
+    ]
     cfg = get_config()
     client = genai.Client(
         vertexai=True,
@@ -242,7 +286,7 @@ def run_vertex_images(args: argparse.Namespace) -> int:
             output_path = generate_one_image(
                 client,
                 plan=plan,
-                reference_part=reference_part,
+                reference_parts=reference_parts,
                 prompt=beat["prompt"],
                 output_base=output_dir / beat_id,
                 text_policy=policy,
@@ -261,7 +305,7 @@ def run_vertex_images(args: argparse.Namespace) -> int:
             thumbnail_path = generate_one_image(
                 client,
                 plan=plan,
-                reference_part=reference_part,
+                reference_parts=reference_parts,
                 prompt=plan["video"]["thumbnail_prompt"],
                 output_base=output_dir / "thumbnail",
                 text_policy=policy,
@@ -285,13 +329,13 @@ def run_prompt_image(args: argparse.Namespace) -> int:
     from google import genai
     from google.genai import types
 
-    reference_path = MANUAL_REFERENCE_IMAGE_PATH
-    if not reference_path.is_file():
-        raise SystemExit(f"Reference image not found: {reference_path}")
-    reference_part = types.Part.from_bytes(
-        mime_type="image/png",
-        data=reference_path.read_bytes(),
-    )
+    reference_parts = [
+        types.Part.from_bytes(
+            mime_type=reference.mime_type,
+            data=reference_path.read_bytes(),
+        )
+        for reference, reference_path in zip(MASCOT_REFERENCE_IMAGES, _manual_reference_paths())
+    ]
     api_key = os.environ.get("GOOGLE_CLOUD_API_KEY") or os.environ.get("GEMINI_API_KEY")
     if api_key:
         client = genai.Client(vertexai=True, api_key=api_key)
@@ -305,7 +349,7 @@ def run_prompt_image(args: argparse.Namespace) -> int:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     generate_manual_image(
         client,
-        reference_part=reference_part,
+        reference_parts=reference_parts,
         prompt=args.prompt,
         output_path=output_path,
     )
@@ -316,6 +360,7 @@ def run_batch_images(args: argparse.Namespace) -> int:
     load_dotenv()
     cfg = get_config()
     plan = load_plan(args.plan)
+    _emit_reference_debug(plan["image_generation"])
     output_dir = _defaulted_images_dir(args)
     assets_manifest = _defaulted_assets_manifest(args)
     manifest = load_assets_manifest(assets_manifest)
@@ -346,7 +391,10 @@ def run_batch_images(args: argparse.Namespace) -> int:
             job._gca_resource = fresh._gca_resource
         beat_ids, _ = build_jsonl_lines(
             plan,
-            "gs://placeholder/reference.png",
+            [
+                f"gs://placeholder/reference-{index}.png"
+                for index, _ in enumerate(normalize_reference_images(plan["image_generation"]).reference_images)
+            ],
             args.generate_thumbnail,
             beat_file=beat_file,
         )
@@ -356,22 +404,25 @@ def run_batch_images(args: argparse.Namespace) -> int:
         return 0
 
     image_cfg = plan["image_generation"]
-    reference_path = resolve_reference_path(args.plan, image_cfg["reference_image_path"])
-    reference_uri = ensure_reference_uploaded(bucket, reference_path, cfg["reference_prefix"])
+    reference_paths = _normalized_reference_paths(args.plan, image_cfg)
+    reference_uris = [
+        ensure_reference_uploaded(bucket, reference_path, cfg["reference_prefix"])
+        for reference_path in reference_paths
+    ]
     beat_ids, jsonl_lines = build_jsonl_lines(
         plan,
-        reference_uri,
+        reference_uris,
         args.generate_thumbnail,
         beat_file=beat_file,
     )
     print(f"Built {len(jsonl_lines)} JSONL entries")
 
     jsonl_filename = f"batch_{Path(args.plan).stem}_{uuid.uuid4().hex[:8]}.jsonl"
-    local_jsonl = Path(f"/tmp/{jsonl_filename}")
-    local_jsonl.write_text("\n".join(jsonl_lines) + "\n", encoding="utf-8")
-    jsonl_uri = upload_file_to_gcs(bucket, local_jsonl, f"{cfg['jsonl_prefix']}/{jsonl_filename}")
+    with tempfile.TemporaryDirectory(prefix="storybeat_batch_") as tmp_dir:
+        local_jsonl = Path(tmp_dir) / jsonl_filename
+        local_jsonl.write_text("\n".join(jsonl_lines) + "\n", encoding="utf-8")
+        jsonl_uri = upload_file_to_gcs(bucket, local_jsonl, f"{cfg['jsonl_prefix']}/{jsonl_filename}")
     print(f"Uploaded JSONL to {jsonl_uri}")
-    local_jsonl.unlink(missing_ok=True)
 
     job = submit_batch_job(cfg, jsonl_uri)
     if args.no_poll:
@@ -482,7 +533,10 @@ def run_render(args: argparse.Namespace) -> int:
     return 0
 
 
-def run_pipeline(args: argparse.Namespace) -> int:
+def run_pipeline(args: argparse.Namespace, progress: ProgressCallback | None = None) -> int:
+    if progress is None:
+        progress = lambda _step_id, _status, _detail=None: None
+
     defaults = paths_for_plan_from_cwd(args.plan, output_root=args.output_root)
     image_args = argparse.Namespace(
         plan=args.plan,
@@ -507,8 +561,19 @@ def run_pipeline(args: argparse.Namespace) -> int:
         assets_manifest=args.assets_manifest or defaults.assets_manifest,
         output=args.timeline_output or defaults.timeline,
     )
+    progress("validate", "running", "Loading plan JSON")
+    load_plan(args.plan)
+    progress("validate", "done", "Plan loaded")
+
+    progress(
+        "images",
+        "running",
+        "Live Vertex images" if args.image_mode == "vertex" else "Batch images",
+    )
     if args.image_mode == "vertex":
         run_vertex_images(image_args)
+        progress("images", "done", "Images generated")
+        progress("retry_images", "skipped", "Vertex mode does not use missing-image retry")
     else:
         run_batch_images(
             argparse.Namespace(
@@ -522,11 +587,16 @@ def run_pipeline(args: argparse.Namespace) -> int:
                 extract_only=None,
             )
         )
+        progress("images", "done", "Batch image step finished")
         if not args.no_retry_missing_images:
             plan = load_plan(args.plan)
             assets_manifest = args.assets_manifest or defaults.assets_manifest
             manifest = load_assets_manifest(assets_manifest)
             missing_beat_ids = _missing_image_beat_ids(plan, manifest)
+            if missing_beat_ids:
+                progress("retry_images", "running", f"{len(missing_beat_ids)} missing image(s)")
+            else:
+                progress("retry_images", "skipped", "No missing image assets")
             if missing_beat_ids:
                 print(
                     "Retrying missing image assets with online Vertex generation: "
@@ -548,9 +618,18 @@ def run_pipeline(args: argparse.Namespace) -> int:
                     attempts=args.missing_image_retry_attempts,
                     delay_seconds=args.missing_image_retry_delay_seconds,
                 )
+            if missing_beat_ids:
+                progress("retry_images", "done", "Missing images retried")
+        else:
+            progress("retry_images", "skipped", "Missing-image retry disabled")
+    progress("audio", "running", "Generating narration audio")
     run_audio(audio_args)
+    progress("audio", "done", "Audio assets ready")
+    progress("timeline", "running", "Resolving timeline")
     run_timeline(timeline_args)
+    progress("timeline", "done", "Timeline resolved")
     if args.video_output:
+        progress("render", "running", "Rendering video")
         render_args = argparse.Namespace(
             timeline=args.timeline_output or defaults.timeline,
             output=args.video_output,
@@ -558,7 +637,17 @@ def run_pipeline(args: argparse.Namespace) -> int:
             segment_dir=args.segment_dir,
         )
         run_render(render_args)
+        progress("render", "done", "Video rendered")
+    else:
+        progress("render", "skipped", "No video output selected")
+    progress("outputs", "done", "Outputs refreshed")
     return 0
+
+
+def run_gui(args: argparse.Namespace) -> int:
+    from .gui import serve_gui
+
+    return serve_gui(args)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -572,6 +661,7 @@ def main(argv: list[str] | None = None) -> int:
         "timeline": run_timeline,
         "render": run_render,
         "run": run_pipeline,
+        "gui": run_gui,
     }
     return handlers[args.command](args)
 

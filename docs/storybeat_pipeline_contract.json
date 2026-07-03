@@ -28,7 +28,52 @@
       ],
       "optional_video_fields": [
         "thumbnail_text_policy"
-      ]
+      ],
+      "image_generation_fields": [
+        "visual_treatment",
+        "reference_images",
+        "response_modalities",
+        "image_size",
+        "person_generation",
+        "text_policy",
+        "negative_prompt",
+        "temperature",
+        "top_p",
+        "candidate_count",
+        "system_instruction"
+      ],
+      "reference_images": {
+        "min_items": 3,
+        "max_items": 3,
+        "item_fields": [
+          "path",
+          "mime_type",
+          "role"
+        ],
+        "roles": [
+          "character_identity",
+          "pose_expression_interaction",
+          "visual_grammar"
+        ],
+        "mascot_reference_pack": [
+          {
+            "path": "references/mascot/brand_identity_sheet_for_mascot.png",
+            "mime_type": "image/png",
+            "role": "character_identity"
+          },
+          {
+            "path": "references/mascot/expressions_actions_and_interactions_guide.png",
+            "mime_type": "image/png",
+            "role": "pose_expression_interaction"
+          },
+          {
+            "path": "references/mascot/visual_language_composition_guide.png",
+            "mime_type": "image/png",
+            "role": "visual_grammar"
+          }
+        ],
+        "reference_guidance_rule": "Reference sheets are visual guidance only; final scene layouts, labels, sample text, grids, and sample scenes must not be copied."
+      }
     },
     "2_generated_assets": {
       "file_role": "Inventory of preserved raw files created by image and TTS generators.",

@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .io import load_json
+from .references import validate_reference_images
 
 
 REQUIRED_PLAN_KEYS = (
@@ -198,6 +199,8 @@ def validate_plan(plan: dict[str, Any], path: Path | None = None) -> None:
         if not isinstance(value, str) or not value.strip():
             raise SystemExit(f"Plan {section}.{field} must be a non-empty string.")
 
+    validate_reference_images(plan.get("image_generation", {}), path)
+
     video_format = plan.get("video", {}).get("video_format")
     if not isinstance(video_format, str) or not video_format.strip():
         raise SystemExit("Plan video.video_format must be a non-empty string.")
@@ -222,6 +225,11 @@ def validate_plan(plan: dict[str, Any], path: Path | None = None) -> None:
     prompt_errors: list[str] = []
 
     for beat in plan["visual_beats"]:
+        if "reference_roles" in beat:
+            raise SystemExit(
+                "Unsupported beat-level reference selection: visual_beats[].reference_roles "
+                "is not part of the Storybeat schema."
+            )
         for key in (
             "beat_id",
             "segment_id",

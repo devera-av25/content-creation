@@ -179,8 +179,24 @@ Use this exact structure:
 
 ```json
 "image_generation": {
-  "reference_image_path": "references/handdrawn_stick_figure_style.png",
-  "reference_image_mime_type": "image/png",
+  "visual_treatment": "hand_drawn_mascot_storytelling",
+  "reference_images": [
+    {
+      "path": "references/mascot/brand_identity_sheet_for_mascot.png",
+      "mime_type": "image/png",
+      "role": "character_identity"
+    },
+    {
+      "path": "references/mascot/expressions_actions_and_interactions_guide.png",
+      "mime_type": "image/png",
+      "role": "pose_expression_interaction"
+    },
+    {
+      "path": "references/mascot/visual_language_composition_guide.png",
+      "mime_type": "image/png",
+      "role": "visual_grammar"
+    }
+  ],
   "person_generation": "ALLOW_ADULT",
   "response_modalities": ["IMAGE"],
   "system_instruction": ""
@@ -311,8 +327,24 @@ Visual prompt quality checklist:
     "thumbnail_text": ""
   },
   "image_generation": {
-    "reference_image_path": "references/handdrawn_stick_figure_style.png",
-    "reference_image_mime_type": "image/png",
+    "visual_treatment": "hand_drawn_mascot_storytelling",
+    "reference_images": [
+      {
+        "path": "references/mascot/brand_identity_sheet_for_mascot.png",
+        "mime_type": "image/png",
+        "role": "character_identity"
+      },
+      {
+        "path": "references/mascot/expressions_actions_and_interactions_guide.png",
+        "mime_type": "image/png",
+        "role": "pose_expression_interaction"
+      },
+      {
+        "path": "references/mascot/visual_language_composition_guide.png",
+        "mime_type": "image/png",
+        "role": "visual_grammar"
+      }
+    ],
     "person_generation": "ALLOW_ADULT",
     "response_modalities": ["IMAGE"],
     "text_policy": "forbid",

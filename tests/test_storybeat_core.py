@@ -24,6 +24,7 @@ from storybeat.manifest import (
     set_image_asset,
 )
 from storybeat.plans import validate_plan
+from storybeat.references import FIXED_PACK_PREAMBLE, MASCOT_REFERENCE_IMAGES
 from storybeat.render import assert_continuous
 from storybeat.timeline import allocate_frames, duration_frames, resolve_timeline
 
@@ -149,7 +150,8 @@ class StorybeatCoreTest(unittest.TestCase):
             },
         }
 
-        settings = resolve_google_cloud_tts_settings(tts_config, segment)
+        with mock.patch.dict("storybeat.audio.os.environ", {}, clear=True):
+            settings = resolve_google_cloud_tts_settings(tts_config, segment)
 
         self.assertEqual(settings["voice_name"], "fil-PH-Standard-A")
         self.assertEqual(settings["language_code"], "en-US")
@@ -188,16 +190,40 @@ class StorybeatCoreTest(unittest.TestCase):
     def test_batch_model_uses_batch_model_id(self):
         with mock.patch.dict(
             "storybeat.images.os.environ",
-            {"REALTIME_MODEL_ID": "env-realtime-model", "BATCH_MODEL_ID": "env-batch-model"},
+            {
+                "REALTIME_MODEL_ID": "env-realtime-model",
+                "BATCH_MODEL_ID": "env-batch-model",
+                "GCP_PROJECT_ID": "env-project",
+                "GCS_BUCKET_NAME": "env-bucket",
+            },
             clear=True,
         ):
             config = get_config()
 
         self.assertEqual(config["model_id"], "env-batch-model")
+        self.assertEqual(config["project_id"], "env-project")
+        self.assertEqual(config["bucket_name"], "env-bucket")
 
     def test_batch_model_requires_batch_model_id(self):
         with mock.patch.dict("storybeat.images.os.environ", {}, clear=True):
             with self.assertRaisesRegex(SystemExit, "BATCH_MODEL_ID must be set"):
+                get_config()
+
+    def test_batch_config_requires_cloud_project_and_bucket(self):
+        with mock.patch.dict(
+            "storybeat.images.os.environ",
+            {"BATCH_MODEL_ID": "env-batch-model"},
+            clear=True,
+        ):
+            with self.assertRaisesRegex(SystemExit, "GCP_PROJECT_ID must be set"):
+                get_config()
+
+        with mock.patch.dict(
+            "storybeat.images.os.environ",
+            {"BATCH_MODEL_ID": "env-batch-model", "GCP_PROJECT_ID": "env-project"},
+            clear=True,
+        ):
+            with self.assertRaisesRegex(SystemExit, "GCS_BUCKET_NAME must be set"):
                 get_config()
 
     def test_generate_one_image_uses_realtime_model_id(self):
@@ -240,6 +266,8 @@ class StorybeatCoreTest(unittest.TestCase):
                 "thumbnail_text": "DEMO",
             },
             "image_generation": {
+                "visual_treatment": "hand_drawn_mascot_storytelling",
+                "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                 "model": "plan-image-model",
                 "response_modalities": ["IMAGE"],
                 "system_instruction": "Draw.",
@@ -255,13 +283,94 @@ class StorybeatCoreTest(unittest.TestCase):
                     result = generate_one_image(
                         FakeClient(),
                         plan=plan,
-                        reference_part=types.Part.from_text(text="reference"),
+                        reference_parts=[
+                            types.Part.from_text(text="identity"),
+                            types.Part.from_text(text="pose"),
+                            types.Part.from_text(text="grammar"),
+                        ],
                         prompt="Scene",
                         output_base=output_base,
                     )
                     self.assertTrue(result.is_file())
 
         self.assertEqual(captured["model"], "env-realtime-model")
+
+    def test_generate_one_image_sends_reference_parts_before_prompt_in_order(self):
+        captured = {}
+
+        class FakeModels:
+            def generate_content_stream(self, *, model, contents, config):
+                captured["parts"] = contents[0].parts
+                yield type(
+                    "Chunk",
+                    (),
+                    {
+                        "parts": [
+                            type(
+                                "Part",
+                                (),
+                                {
+                                    "inline_data": type(
+                                        "InlineData",
+                                        (),
+                                        {"data": b"png", "mime_type": "image/png"},
+                                    )(),
+                                    "text": None,
+                                },
+                            )()
+                        ]
+                    },
+                )()
+
+        class FakeClient:
+            models = FakeModels()
+
+        plan = {
+            "video": {
+                "aspect_ratio": "9:16",
+                "title": "Demo",
+                "description": "Demo",
+                "tags": ["demo"],
+                "thumbnail_prompt": "One blank scene.",
+                "thumbnail_text": "DEMO",
+            },
+            "image_generation": {
+                "visual_treatment": "hand_drawn_mascot_storytelling",
+                "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
+                "response_modalities": ["IMAGE"],
+                "system_instruction": "Draw.",
+            },
+        }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output_base = Path(tmp) / "image"
+            from google.genai import types
+
+            references = [
+                types.Part.from_text(text="identity"),
+                types.Part.from_text(text="pose"),
+                types.Part.from_text(text="grammar"),
+            ]
+            with mock.patch.dict("storybeat.images.os.environ", {"REALTIME_MODEL_ID": "env-realtime-model"}, clear=True):
+                with mock.patch("storybeat.images.build_image_config", return_value=object()):
+                    result = generate_one_image(
+                        FakeClient(),
+                        plan=plan,
+                        reference_parts=references,
+                        prompt="Scene",
+                        output_base=output_base,
+                    )
+                    self.assertTrue(result.is_file())
+
+        self.assertEqual(captured["parts"][:3], references)
+        prompt_text = captured["parts"][3].text
+        self.assertIn("Use all three attached images together as one permanent visual-brand reference pack.", prompt_text)
+        self.assertEqual(
+            prompt_text.count("Use all three attached images together as one permanent visual-brand reference pack."),
+            1,
+        )
+        self.assertIn("Exact readable scene text, when required, comes only from this beat's text field and prompt.", prompt_text)
+        self.assertIn("Scene: Scene", prompt_text)
 
     def test_generate_one_image_requires_realtime_model_id(self):
         class FakeClient:
@@ -277,6 +386,8 @@ class StorybeatCoreTest(unittest.TestCase):
                 "thumbnail_text": "DEMO",
             },
             "image_generation": {
+                "visual_treatment": "hand_drawn_mascot_storytelling",
+                "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                 "model": "plan-image-model",
                 "response_modalities": ["IMAGE"],
                 "system_instruction": "Draw.",
@@ -293,7 +404,11 @@ class StorybeatCoreTest(unittest.TestCase):
                         generate_one_image(
                             FakeClient(),
                             plan=plan,
-                            reference_part=types.Part.from_text(text="reference"),
+                            reference_parts=[
+                                types.Part.from_text(text="identity"),
+                                types.Part.from_text(text="pose"),
+                                types.Part.from_text(text="grammar"),
+                            ],
                             prompt="Scene",
                             output_base=output_base,
                         )
@@ -339,6 +454,7 @@ class StorybeatCoreTest(unittest.TestCase):
         class FakeModels:
             def generate_content_stream(self, *, model, contents, config):
                 captured["model"] = model
+                captured["parts"] = contents[0].parts
                 yield type(
                     "Chunk",
                     (),
@@ -366,6 +482,11 @@ class StorybeatCoreTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output_path = Path(tmp) / "manual.png"
             from google.genai import types
+            references = [
+                types.Part.from_text(text="identity"),
+                types.Part.from_text(text="pose"),
+                types.Part.from_text(text="grammar"),
+            ]
 
             with mock.patch.dict(
                 "storybeat.images.os.environ",
@@ -375,13 +496,17 @@ class StorybeatCoreTest(unittest.TestCase):
                 with mock.patch("storybeat.images.build_manual_image_config", return_value=object()):
                     result = generate_manual_image(
                         FakeClient(),
-                        reference_part=types.Part.from_text(text="reference"),
+                        reference_parts=references,
                         prompt="Scene",
                         output_path=output_path,
                     )
                     self.assertTrue(result.is_file())
 
         self.assertEqual(captured["model"], "env-manual-model")
+        self.assertEqual(captured["parts"][:3], references)
+        prompt_text = captured["parts"][3].text
+        self.assertIn(FIXED_PACK_PREAMBLE, prompt_text)
+        self.assertIn("Scene: Scene", prompt_text)
 
     def test_generate_manual_image_requires_manual_realtime_model_id(self):
         class FakeClient:
@@ -395,7 +520,11 @@ class StorybeatCoreTest(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, "MANUAL_REALTIME_MODEL_ID must be set"):
                     generate_manual_image(
                         FakeClient(),
-                        reference_part=types.Part.from_text(text="reference"),
+                        reference_parts=[
+                            types.Part.from_text(text="identity"),
+                            types.Part.from_text(text="pose"),
+                            types.Part.from_text(text="grammar"),
+                        ],
                         prompt="Scene",
                         output_path=output_path,
                     )
@@ -417,7 +546,8 @@ class StorybeatCoreTest(unittest.TestCase):
             },
         }
 
-        request = build_google_cloud_tts_request(tts_config, segment)
+        with mock.patch.dict("storybeat.audio.os.environ", {}, clear=True):
+            request = build_google_cloud_tts_request(tts_config, segment)
 
         self.assertEqual(
             request["input"],
@@ -662,8 +792,8 @@ class StorybeatCoreTest(unittest.TestCase):
                 "thumbnail_prompt": "One calm desk scene with a phone.",
             },
             "image_generation": {
-                "reference_image_path": "references/handdrawn_stick_figure_style.png",
-                "reference_image_mime_type": "image/png",
+                "visual_treatment": "hand_drawn_mascot_storytelling",
+                "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                 "response_modalities": ["IMAGE"],
                 "system_instruction": "Draw.",
             },
@@ -724,8 +854,8 @@ class StorybeatCoreTest(unittest.TestCase):
                 "thumbnail_text": "DEMO",
             },
             "image_generation": {
-                "reference_image_path": "references/handdrawn_stick_figure_style.png",
-                "reference_image_mime_type": "image/png",
+                "visual_treatment": "hand_drawn_mascot_storytelling",
+                "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                 "response_modalities": ["IMAGE"],
                 "system_instruction": "Draw.",
             },
@@ -766,8 +896,8 @@ class StorybeatCoreTest(unittest.TestCase):
                 "thumbnail_text": "DEMO",
             },
             "image_generation": {
-                "reference_image_path": "references/handdrawn_stick_figure_style.png",
-                "reference_image_mime_type": "image/png",
+                "visual_treatment": "hand_drawn_mascot_storytelling",
+                "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                 "response_modalities": ["IMAGE"],
                 "system_instruction": "Draw.",
             },
@@ -858,8 +988,8 @@ class StorybeatCoreTest(unittest.TestCase):
                 "thumbnail_text": "DEMO",
             },
             "image_generation": {
-                "reference_image_path": "references/handdrawn_stick_figure_style.png",
-                "reference_image_mime_type": "image/png",
+                "visual_treatment": "hand_drawn_mascot_storytelling",
+                "reference_images": [item.to_dict() for item in MASCOT_REFERENCE_IMAGES],
                 "response_modalities": ["IMAGE"],
                 "system_instruction": "Draw.",
             },

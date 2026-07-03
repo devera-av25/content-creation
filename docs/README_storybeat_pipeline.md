@@ -22,7 +22,10 @@ your-project/
 ├── input/
 │   └── plan_1000001.json
 ├── references/
-│   └── handdrawn_stick_figure_style.png
+│   └── mascot/
+│       ├── brand_identity_sheet_for_mascot.png
+│       ├── expressions_actions_and_interactions_guide.png
+│       └── visual_language_composition_guide.png
 ├── output/
 │   └── plan_1000001/
 │       ├── images/
@@ -45,6 +48,37 @@ pip install -r requirements.txt
 ```
 
 The optional renderer also requires FFmpeg available on your terminal path.
+
+---
+
+## Production-plan image references
+
+Plans declare `image_generation.visual_treatment` and an ordered
+`image_generation.reference_images` array with exactly three PNG entries. Each
+reference entry must include:
+
+```json
+{
+  "path": "references/mascot/brand_identity_sheet_for_mascot.png",
+  "mime_type": "image/png",
+  "role": "character_identity"
+}
+```
+
+For `hand_drawn_mascot_storytelling`, the array must contain exactly these
+three references in order:
+
+1. `references/mascot/brand_identity_sheet_for_mascot.png`
+2. `references/mascot/expressions_actions_and_interactions_guide.png`
+3. `references/mascot/visual_language_composition_guide.png`
+
+The three mascot sheets guide identity, pose/expression/interaction language,
+and visual grammar. They are not layouts to copy, and their labels or sample
+phrases must never become final scene text. Final readable text is controlled
+only by beat-level `text_policy` and `text`.
+
+Legacy `reference_image_path` and `reference_image_mime_type` fields are no
+longer accepted.
 
 ---
 

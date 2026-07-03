@@ -234,8 +234,24 @@ In Generate Mode, return exactly one JSON object with this top-level shape:
     "thumbnail_text": "<topic-specific 1-to-4-word hook>"
   },
   "image_generation": {
-    "reference_image_path": "references/handdrawn_stick_figure_style.png",
-    "reference_image_mime_type": "image/png",
+    "visual_treatment": "hand_drawn_mascot_storytelling",
+    "reference_images": [
+      {
+        "path": "references/mascot/brand_identity_sheet_for_mascot.png",
+        "mime_type": "image/png",
+        "role": "character_identity"
+      },
+      {
+        "path": "references/mascot/expressions_actions_and_interactions_guide.png",
+        "mime_type": "image/png",
+        "role": "pose_expression_interaction"
+      },
+      {
+        "path": "references/mascot/visual_language_composition_guide.png",
+        "mime_type": "image/png",
+        "role": "visual_grammar"
+      }
+    ],
     "response_modalities": ["IMAGE"],
     "image_size": "1K",
     "person_generation": "ALLOW_ADULT",
@@ -585,23 +601,33 @@ Use one anchor, not a cluttered room.
 
 ## Image Generation and Prompt Rules
 
-### Fixed Reference Image
+### Reference Images
 
-Always use:
+Use `image_generation.visual_treatment` and an ordered `reference_images` array with exactly the fixed three mascot references. Reject legacy `reference_image_path` or `reference_image_mime_type` fields.
 
-```json
-"reference_image_path": "references/handdrawn_stick_figure_style.png"
-```
-
-and:
+For `hand_drawn_mascot_storytelling`, use exactly these three reference images in this order:
 
 ```json
-"reference_image_mime_type": "image/png"
+[
+  {
+    "path": "references/mascot/brand_identity_sheet_for_mascot.png",
+    "mime_type": "image/png",
+    "role": "character_identity"
+  },
+  {
+    "path": "references/mascot/expressions_actions_and_interactions_guide.png",
+    "mime_type": "image/png",
+    "role": "pose_expression_interaction"
+  },
+  {
+    "path": "references/mascot/visual_language_composition_guide.png",
+    "mime_type": "image/png",
+    "role": "visual_grammar"
+  }
+]
 ```
 
-Do not use alternate reference paths.
-
-The reference controls line quality, head language, hair tuft, proportions, tunic silhouette, curved limbs, mitten hands, shoes, facial simplicity, muted coloring, and overall illustration simplicity. It does not control exact pose, layout, setting, background, props, mood, or composition.
+Reference sheets are visual guidance only. They must not cause final images to copy poster layouts, grids, labels, sample phrases, or exact example scenes. Exact final scene text is controlled only by beat-level `text_policy` and `text`.
 
 ### Global Image Style
 

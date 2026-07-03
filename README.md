@@ -31,15 +31,64 @@ TTS_LANGUAGE_CODE=your-language-code
 GOOGLE_CLOUD_API_KEY=optional-api-key-for-manual-prompt-image
 ```
 
-3. Confirm the style reference exists:
+3. Confirm the ordered three-image reference pack exists:
 
 ```text
-references/handdrawn_stick_figure_style.png
+references/mascot/brand_identity_sheet_for_mascot.png
+references/mascot/expressions_actions_and_interactions_guide.png
+references/mascot/visual_language_composition_guide.png
 ```
 
 4. Install `ffmpeg` if you want MP4 rendering.
 
+## Production Plan Image References
+
+Production plans use `image_generation.visual_treatment` plus an ordered
+`image_generation.reference_images` array. The array must contain exactly three
+PNG items. Each item has `path`, `mime_type`, and `role`.
+
+For `hand_drawn_mascot_storytelling`, new-format plans must use exactly the
+three permanent mascot assets listed above, in that order:
+
+1. `character_identity`
+2. `pose_expression_interaction`
+3. `visual_grammar`
+
+Reference sheets are visual guidance only. They must not be copied as final
+layouts, labels, sample text, grids, or scenes. Exact readable final-scene text
+still comes only from each beat's `text_policy: "require"` and `text` fields.
+
+Legacy `reference_image_path` and `reference_image_mime_type` fields are no
+longer accepted by the Storybeat plan loader.
+
 ## Most Common Runs
+
+### Local Browser GUI
+
+Start the local dashboard:
+
+```bash
+python -m storybeat gui
+```
+
+Then open:
+
+```text
+http://127.0.0.1:5055
+```
+
+The GUI can load, edit, validate, and save a plan JSON, then run individual
+pipeline steps or the full pipeline with structured progress. Logs are kept in
+the debug details panel. The output browser points at `output/<plan_stem>/` and
+can preview generated images, videos, JSON, text, and logs. It binds to
+localhost only.
+
+GUI output paths are derived from the selected plan filename:
+
+- output folder: `output/<plan_stem>/`
+- final video: `output/<plan_stem>/final_video.mp4`
+- resolved timeline: `output/<plan_stem>/manifests/resolved_timeline.json`
+- audio/video segments: `output/<plan_stem>/segments/`
 
 ### Full Pipeline With Final Video
 
@@ -54,18 +103,18 @@ python -m storybeat run \
 
 ```bash
 python -m storybeat run \
-  --plan input/plan_s100005.json \
+  --plan input/splan_0.json \
   --generate-thumbnail \
   --missing-image-retry-attempts 5 \
   --missing-image-retry-delay-seconds 90 \
-  --video-output output/plan_s100005/final_video.mp4
+  --video-output output/splan_0/final_video.mp4
 ```
 
 ### Full Pipeline Without Rendering
 
 ```bash
 python -m storybeat run \
-  --plan input/plan_s100005.json \
+  --plan input/splan_0.json \
   --generate-thumbnail
 ```
 
@@ -108,7 +157,7 @@ Use these when you want to run or repair one part of the pipeline.
 | Audio only | `python -m storybeat audio --plan input/plan_s100005.json` |
 | Timeline only | `python -m storybeat timeline --plan input/plan_s100005.json` |
 | Render only | `python -m storybeat render --timeline output/plan_s100005/manifests/resolved_timeline.json` |
-| Manual prompt image | `python -m storybeat prompt-image --prompt "A simple stick figure at a desk" --output output/manual_generation/example.png` |
+| Manual fixed-pack image | `python -m storybeat prompt-image --prompt "A simple mascot scene at a desk" --output output/manual_generation/example.png` |
 
 ### Segment Exports
 
