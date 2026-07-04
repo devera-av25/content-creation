@@ -6,14 +6,17 @@ import inspect
 import io
 import json
 import mimetypes
+import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import uuid
 from pathlib import Path
 from typing import Any, Callable
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
@@ -158,6 +161,26 @@ def list_plans_with_outputs(root: Path) -> dict[str, Any]:
             files.append({**plan, "output_root": _relative_path(root, output_root)})
     return {"root": "output", "files": files}
 
+def list_unprocessed_plan_files(root: Path) -> dict[str, Any]:
+    files = []
+    for plan in list_plan_files(root)["files"]:
+        output_root = output_root_for_plan(root, plan["path"])
+        if not output_root.exists() or not any(output_root.rglob("*")):
+            files.append(plan)
+    return {"root": "input", "files": files}
+
+def next_plan_path(root: Path) -> str:
+    input_root = (root.resolve() / "input").resolve()
+    if not _is_under(input_root, root.resolve()):
+        raise ValueError("Plan path must stay under project root.")
+    max_number = -1
+    if input_root.exists():
+        for path in input_root.glob("splan_*.json"):
+            match = re.fullmatch(r"splan_(\d+)\.json", path.name)
+            if match:
+                max_number = max(max_number, int(match.group(1)))
+    return f"input/splan_{max_number + 1}.json"
+
 def read_project_file(root: Path, path_value: str) -> dict[str, Any]:
     path = _resolve_input_or_output_path(root, path_value)
     if not path.is_file():
@@ -207,10 +230,44 @@ def validate_plan_content(root: Path, path_value: str, content: str) -> dict[str
     return {"ok": True}
 
 
+def _normalized_plan_value(value: Any) -> str:
+    return " ".join(value.strip().lower().split()) if isinstance(value, str) else ""
+
+def _duplicate_plan_metadata_error(root: Path, path_value: str, plan: dict[str, Any]) -> str | None:
+    root = root.resolve()
+    target = resolve_project_path(root, path_value)
+    input_root = (root / "input").resolve()
+    video = plan.get("video", {})
+    candidates = {
+        "video.title": _normalized_plan_value(video.get("title")),
+        "video.topic": _normalized_plan_value(video.get("topic")),
+    }
+    if not any(candidates.values()) or not input_root.exists():
+        return None
+    for path in sorted(input_root.rglob("*.json"), key=lambda item: str(item)):
+        if path.resolve() == target or not path.is_file():
+            continue
+        try:
+            existing_video = json.loads(path.read_text(encoding="utf-8")).get("video", {})
+        except (OSError, json.JSONDecodeError, AttributeError):
+            continue
+        for field, value in candidates.items():
+            if value and value == _normalized_plan_value(existing_video.get(field.rsplit(".", 1)[1])):
+                return f"Duplicate {field} already exists in {_relative_path(root, path)}."
+    return None
+
 def load_plan_file(root: Path, path_value: str) -> dict[str, Any]:
     path = resolve_project_path(root, path_value)
     if not path.exists():
         return {"path": str(path.relative_to(root.resolve())), "content": "", "missing": True}
+    return {"path": str(path.relative_to(root.resolve())), "content": path.read_text(encoding="utf-8")}
+
+def load_existing_plan_file(root: Path, path_value: str) -> dict[str, Any]:
+    path = resolve_project_path(root, path_value)
+    if not _is_under(path, root.resolve() / "input"):
+        raise ValueError("Existing plans must be loaded from input.")
+    if not path.is_file():
+        raise ValueError(f"Plan not found: {path_value}")
     return {"path": str(path.relative_to(root.resolve())), "content": path.read_text(encoding="utf-8")}
 
 
@@ -218,12 +275,40 @@ def save_plan_file(root: Path, path_value: str, content: str, overwrite: bool = 
     result = validate_plan_content(root, path_value, content)
     if not result["ok"]:
         return result
+    plan = json.loads(content)
+    duplicate = _duplicate_plan_metadata_error(root, path_value, plan)
+    if duplicate:
+        return {"ok": False, "error": duplicate}
     path = resolve_project_path(root, path_value)
     if path.exists() and not overwrite:
         return {"ok": False, "exists": True, "path": str(path.relative_to(root.resolve())), "error": "Plan already exists."}
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(json.loads(content), indent=2, ensure_ascii=False), encoding="utf-8")
+    path.write_text(json.dumps(plan, indent=2, ensure_ascii=False), encoding="utf-8")
     return {"ok": True, "path": str(path.relative_to(root.resolve()))}
+
+def save_new_plan_file(root: Path, content: str) -> dict[str, Any]:
+    path_value = next_plan_path(root)
+    result = validate_plan_content(root, path_value, content)
+    if not result["ok"]:
+        return result
+    plan = json.loads(content)
+    duplicate = _duplicate_plan_metadata_error(root, path_value, plan)
+    if duplicate:
+        return {"ok": False, "error": duplicate}
+    path = resolve_project_path(root, path_value)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(plan, indent=2, ensure_ascii=False), encoding="utf-8")
+    return {"ok": True, "path": path_value}
+
+def check_new_plan_content(root: Path, content: str) -> dict[str, Any]:
+    path_value = next_plan_path(root)
+    result = validate_plan_content(root, path_value, content)
+    if not result["ok"]:
+        return result
+    duplicate = _duplicate_plan_metadata_error(root, path_value, json.loads(content))
+    if duplicate:
+        return {"ok": False, "error": duplicate}
+    return {"ok": True, "path": path_value}
 
 
 def planned_steps(action: str, payload: dict[str, Any] | None = None) -> list[dict[str, Any]]:
@@ -398,6 +483,123 @@ class JobRegistry:
         thread.join(timeout)
 
 
+class BatchWorkflowRegistry:
+    def __init__(self, root: Path) -> None:
+        self.root = root.resolve()
+        self.dir = self.root / "output" / ".storybeat_batch_runs"
+        self._workflows: dict[str, dict[str, Any]] = {}
+        self._lock = threading.RLock()
+
+    def _path(self, workflow_id: str) -> Path:
+        return self.dir / f"{workflow_id}.json"
+
+    def _save(self, workflow: dict[str, Any]) -> None:
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self._path(workflow["id"]).write_text(json.dumps(workflow, indent=2), encoding="utf-8")
+
+    def _load(self, workflow_id: str) -> dict[str, Any]:
+        if workflow_id in self._workflows:
+            return self._workflows[workflow_id]
+        path = self._path(workflow_id)
+        if not path.is_file():
+            raise KeyError(workflow_id)
+        workflow = json.loads(path.read_text(encoding="utf-8"))
+        self._workflows[workflow_id] = workflow
+        return workflow
+
+    def create(self, plans: list[str]) -> dict[str, Any]:
+        if not plans:
+            raise ValueError("Select at least one plan.")
+        normalized = []
+        seen = set()
+        for plan in plans:
+            path = resolve_project_path(self.root, plan)
+            if not _is_under(path, self.root / "input"):
+                raise ValueError("Batch workflow plans must be saved under input.")
+            if not path.is_file():
+                raise ValueError(f"Plan not found: {plan}")
+            rel = _relative_path(self.root, path)
+            if rel not in seen:
+                normalized.append(rel)
+                seen.add(rel)
+
+        workflow_id = time.strftime("%Y%m%d_%H%M%S_") + uuid.uuid4().hex[:6]
+        now = time.time()
+        workflow = {
+            "id": workflow_id,
+            "run_id": workflow_id,
+            "status": "idle",
+            "selected_plans": normalized,
+            "image_batch_job": None,
+            "created_at": now,
+            "updated_at": now,
+            "plans": {
+                plan: {
+                    "output_root": _relative_path(self.root, output_root_for_plan(self.root, plan)),
+                    "images": _batch_step("idle"),
+                    "audio": _batch_step("idle"),
+                    "timeline": _batch_step("idle"),
+                    "video": _batch_step("idle"),
+                }
+                for plan in normalized
+            },
+            "logs": [],
+        }
+        with self._lock:
+            self._workflows[workflow_id] = workflow
+            self._save(workflow)
+        return self.get(workflow_id)
+
+    def get(self, workflow_id: str) -> dict[str, Any]:
+        with self._lock:
+            return json.loads(json.dumps(self._load(workflow_id)))
+
+    def log(self, workflow_id: str, message: str) -> None:
+        if not message:
+            return
+        with self._lock:
+            workflow = self._load(workflow_id)
+            workflow["logs"].append(message)
+            workflow["updated_at"] = time.time()
+            self._save(workflow)
+
+    def set_plan_step(
+        self,
+        workflow_id: str,
+        plan: str,
+        step: str,
+        status: str,
+        *,
+        detail: str | None = None,
+        count: int | None = None,
+    ) -> None:
+        with self._lock:
+            workflow = self._load(workflow_id)
+            if plan not in workflow["plans"]:
+                raise KeyError(plan)
+            item = workflow["plans"][plan][step]
+            item["status"] = status
+            item["detail"] = detail
+            if count is not None:
+                item["count"] = count
+            now = time.time()
+            if status == "running" and item.get("started_at") is None:
+                item["started_at"] = now
+            if status in {"done", "failed", "skipped"}:
+                item["finished_at"] = now
+            workflow["updated_at"] = now
+            self._save(workflow)
+
+    def set_image_batch_job(self, workflow_id: str, job: dict[str, Any]) -> None:
+        with self._lock:
+            workflow = self._load(workflow_id)
+            workflow["image_batch_job"] = job
+            workflow["updated_at"] = time.time()
+            self._save(workflow)
+
+def _batch_step(status: str) -> dict[str, Any]:
+    return {"status": status, "detail": None, "count": None, "started_at": None, "finished_at": None}
+
 def _argv_for_action(root: Path, payload: dict[str, Any]) -> list[str]:
     action = payload.get("action")
     if action not in ALLOWED_ACTIONS:
@@ -495,6 +697,110 @@ def _run_storybeat_action(root: Path, payload: dict[str, Any]) -> Callable[..., 
     return runner
 
 
+def _run_batch_plan_queue(
+    root: Path,
+    registry: BatchWorkflowRegistry,
+    workflow_id: str,
+    step: str,
+) -> Callable[..., None]:
+    action = "render" if step == "video" else step
+
+    def runner(log: Callable[[str], None], _progress: Callable[[str, str, str | None], None]) -> None:
+        workflow = registry.get(workflow_id)
+        for plan in workflow["selected_plans"]:
+            registry.set_plan_step(workflow_id, plan, step, "running", detail="Queued step running")
+            try:
+                _run_storybeat_action(root, {"action": action, "plan": plan, "overwrite": True})(log, lambda *_args: None)
+            except BaseException as exc:
+                registry.set_plan_step(workflow_id, plan, step, "failed", detail=str(exc))
+                log(f"{plan}: {step} failed: {exc}")
+                continue
+            registry.set_plan_step(workflow_id, plan, step, "done", detail="Step finished")
+            log(f"{plan}: {step} done")
+
+    return runner
+
+def _run_batch_images_workflow(
+    root: Path,
+    registry: BatchWorkflowRegistry,
+    workflow_id: str,
+    *,
+    generate_thumbnail: bool,
+) -> Callable[..., None]:
+    def runner(log: Callable[[str], None], _progress: Callable[[str, str, str | None], None]) -> None:
+        from . import images as image_module
+        from .cli import _normalized_reference_paths
+        from .images import (
+            build_jsonl_lines,
+            download_and_extract_multi_plan,
+            ensure_reference_uploaded,
+            get_config,
+            poll_job,
+            prefix_batch_jsonl_keys,
+            submit_batch_job,
+            upload_file_to_gcs,
+        )
+        from .io import save_json
+        from .manifest import load_assets_manifest
+        from .plans import load_plan
+
+        workflow = registry.get(workflow_id)
+        load_dotenv()
+        cfg = get_config()
+        image_module._lazy_imports()
+        image_module._aiplatform.init(project=cfg["project_id"], location=cfg["region"])
+        bucket = image_module._storage.Client(project=cfg["project_id"]).bucket(cfg["bucket_name"])
+        lines: list[str] = []
+        plan_entries: dict[str, dict[str, Any]] = {}
+
+        for plan_rel in workflow["selected_plans"]:
+            plan_path = resolve_project_path(root, plan_rel)
+            plan_id = Path(plan_rel).stem
+            registry.set_plan_step(workflow_id, plan_rel, "images", "running", detail="Preparing batch rows")
+            plan = load_plan(plan_path)
+            reference_uris = [
+                ensure_reference_uploaded(bucket, reference_path, cfg["reference_prefix"])
+                for reference_path in _normalized_reference_paths(plan_path, plan["image_generation"])
+            ]
+            _beat_ids, plan_lines = build_jsonl_lines(plan, reference_uris, generate_thumbnail)
+            lines.extend(prefix_batch_jsonl_keys(plan_id, plan_lines))
+            output_root = output_root_for_plan(root, plan_rel)
+            assets_manifest = output_root / "manifests" / "generated_assets.json"
+            plan_entries[plan_id] = {
+                "plan": plan,
+                "output_dir": output_root / "images",
+                "manifest": load_assets_manifest(assets_manifest),
+                "assets_manifest": assets_manifest,
+                "generate_thumbnail": generate_thumbnail,
+                "plan_rel": plan_rel,
+            }
+
+        jsonl_filename = f"batch_workflow_{workflow_id}.jsonl"
+        with tempfile.TemporaryDirectory(prefix="storybeat_batch_workflow_") as tmp_dir:
+            local_jsonl = Path(tmp_dir) / jsonl_filename
+            local_jsonl.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            jsonl_uri = upload_file_to_gcs(bucket, local_jsonl, f"{cfg['jsonl_prefix']}/{jsonl_filename}")
+        log(f"Uploaded combined JSONL with {len(lines)} entries: {jsonl_uri}")
+        job = submit_batch_job(cfg, jsonl_uri)
+        registry.set_image_batch_job(
+            workflow_id,
+            {"resource_name": job.resource_name, "display_name": getattr(job, "display_name", ""), "jsonl_uri": jsonl_uri},
+        )
+        poll_job(job, cfg["poll_interval"], cfg["timeout_hours"])
+        counts = download_and_extract_multi_plan(bucket, job, plan_entries)
+        for plan_id, entry in plan_entries.items():
+            save_json(entry["assets_manifest"], entry["manifest"])
+            registry.set_plan_step(
+                workflow_id,
+                entry["plan_rel"],
+                "images",
+                "done",
+                detail="Images extracted",
+                count=counts.get(plan_id, 0),
+            )
+
+    return runner
+
 HTML = r"""<!doctype html>
 <html lang="en">
 <head>
@@ -533,7 +839,7 @@ HTML = r"""<!doctype html>
     .pill.failed { color:var(--danger); border-color:#f0b9b4; background:#fff0ef; }
     .brand { display:flex; align-items:center; gap:10px; }
     .mark { width:28px; height:28px; border-radius:7px; background:#141923; color:#fff; display:grid; place-items:center; font-weight:850; }
-    .command { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:8px; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--panel2); margin:10px 0 12px; box-shadow:var(--shadow); }
+    .command { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:8px; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--panel2); margin:10px 0 12px; box-shadow:var(--shadow); }
     .command button { min-height:34px; padding:7px 8px; font-size:12px; }
     .summary { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0; }
     .tile { border:1px solid var(--line2); border-radius:8px; padding:8px 10px; background:#fff; min-width:0; }
@@ -574,6 +880,7 @@ HTML = r"""<!doctype html>
     summary { cursor:pointer; font-weight:720; color:#344054; }
     pre { margin:8px 0 0; overflow:auto; background:var(--log); color:#dbeafe; border-radius:8px; padding:12px; white-space:pre-wrap; font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace; }
     #logs { height:18vh; }
+    #batchLogs { height:120px; max-height:120px; overflow:auto; }
     .muted { color:var(--muted); font-size:12px; }
     .output-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
     .output-picker { min-width:260px; max-width:440px; }
@@ -585,6 +892,22 @@ HTML = r"""<!doctype html>
     .confirm-dialog p { margin:0; color:var(--muted); font-weight:400; overflow-wrap:anywhere; }
     .confirm-dialog p strong { color:var(--ink); font-weight:760; }
     .confirm-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px; }
+    .confirm-dialog .modal-field { margin-top:12px; }
+    .confirm-dialog .modal-note { margin-top:8px; min-height:18px; color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+    .confirm-dialog.wide { width:min(860px,100%); }
+    .modal-grid { display:grid; grid-template-columns:minmax(260px,.75fr) minmax(320px,1fr); gap:12px; align-items:start; }
+    .modal-editor { height:280px; min-height:220px; }
+    .batch-dialog { width:min(1040px,100%); max-height:88vh; overflow:hidden; display:flex; flex-direction:column; }
+    .batch-actions { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:12px 0; }
+    .batch-list { height:min(52vh,460px); max-height:460px; border:1px solid var(--line); border-radius:8px; overflow:auto; background:#fff; }
+    .batch-row { display:grid; grid-template-columns:32px minmax(180px,1fr) repeat(4,92px) 96px; gap:8px; align-items:center; padding:8px 10px; border-bottom:1px solid var(--line2); }
+    .batch-row:last-child { border-bottom:0; }
+    .batch-row input { width:auto; }
+    .batch-plan { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:740; }
+    .batch-status { font-size:11px; font-weight:800; text-transform:uppercase; border:1px solid var(--line); border-radius:999px; padding:2px 6px; text-align:center; background:var(--panel2); }
+    .batch-status.done { color:var(--ok); border-color:#b7dfc2; background:#edf8f0; }
+    .batch-status.running { color:#4b2fc4; border-color:#c9c0ff; background:#f2efff; }
+    .batch-status.failed { color:var(--danger); border-color:#f0b9b4; background:#fff0ef; }
     .output-body { display:grid; grid-template-columns:minmax(180px,.82fr) minmax(220px,1fr); gap:10px; min-height:0; flex:1; }
     .output-pane { display:flex; flex-direction:column; min-height:0; }
     .file-list { height:500px; max-height:500px; overflow:auto; border:1px solid var(--line); border-radius:8px; background:#fff; flex:0 0 auto; }
@@ -604,7 +927,7 @@ HTML = r"""<!doctype html>
     .editor-actions { grid-template-columns:1fr; position:sticky; bottom:0; background:linear-gradient(to top, #fff 76%, rgba(255,255,255,0)); padding-top:12px; }
     @keyframes spin { to { transform:rotate(360deg); } }
     @media (max-width: 1240px) { main { grid-template-columns:minmax(420px,1fr) minmax(420px,1fr); } .plans { grid-row:auto; } .editor, section.run { grid-column:auto; grid-row:auto; } .output { grid-column:1 / -1; grid-row:auto; } }
-    @media (max-width: 840px) { header { height:auto; grid-template-columns:1fr; padding:12px; } main { grid-template-columns:minmax(0,1fr); padding:10px; } .plans, .editor, section.run, .output { grid-column:auto; grid-row:auto; } textarea, #logs, .file-list, .preview { height:34vh; min-height:230px; } .output-body { grid-template-columns:minmax(0,1fr); } .row, .toolbar, .actions, .run-fields, .command, .summary { display:grid; grid-template-columns:minmax(0,1fr); } .command { margin:10px; } .pill { max-width:90vw; } }
+    @media (max-width: 840px) { header { height:auto; grid-template-columns:1fr; padding:12px; } main { grid-template-columns:minmax(0,1fr); padding:10px; } .plans, .editor, section.run, .output { grid-column:auto; grid-row:auto; } textarea, #logs, .file-list, .preview { height:34vh; min-height:230px; } .output-body { grid-template-columns:minmax(0,1fr); } .row, .toolbar, .actions, .run-fields, .command, .summary, .batch-actions { display:grid; grid-template-columns:minmax(0,1fr); } .batch-row { grid-template-columns:28px minmax(160px,1fr); } .batch-row .batch-status, .batch-row button { grid-column:2; } .command { margin:10px; } .pill { max-width:90vw; } }
   </style>
 </head>
 <body>
@@ -617,15 +940,14 @@ HTML = r"""<!doctype html>
     <section class="plans">
       <div class="section-head"><h2>Plans</h2><span id="planState" class="pill">Not validated</span></div>
       <div class="row">
-        <div><label>Target plan JSON</label><input id="plan" value="input/splan_0.json"></div>
+        <div><label>Existing input plans</label><select id="plan"><option value="input/splan_0.json">input/splan_0.json</option></select></div>
         <div class="fit"><button id="load">Open</button></div>
       </div>
-      <input id="importFile" type="file" accept="application/json,.json" hidden>
       <div class="toolbar">
-        <button id="importValues">Import JSON Plan</button>
+        <button id="newPlan">New / Import Plan</button>
         <button id="validate">Validate</button>
       </div>
-      <div id="importNote" class="field-note">Import fills the editor only. Save/run still use the target plan.</div>
+      <div id="importNote" class="field-note">Open reads existing plans from input. New plans are auto-saved as splan_{number}.</div>
       <div class="summary">
         <div class="tile"><strong id="statFormat">-</strong><span>Format</span></div>
         <div class="tile"><strong id="statBeats">-</strong><span>Beats</span></div>
@@ -634,7 +956,7 @@ HTML = r"""<!doctype html>
       </div>
       <textarea id="editor" spellcheck="false"></textarea>
       <div class="toolbar editor-actions">
-        <button id="save" class="primary">Save Target Plan</button>
+        <button id="save" class="primary">Update Existing Plan</button>
       </div>
     </section>
     <section class="run">
@@ -645,6 +967,7 @@ HTML = r"""<!doctype html>
         <button data-action="timeline">Build Timeline</button>
         <button data-action="render">Render Video</button>
         <button data-action="run" class="primary">Full Run</button>
+        <button id="batchWorkflow">Batch Workflow</button>
       </div>
       <div class="run-fields">
         <div class="wide"><label>Image mode</label><select id="image_mode"><option value="batch">Batch images</option><option value="vertex">Live Vertex images</option></select></div>
@@ -699,12 +1022,57 @@ HTML = r"""<!doctype html>
       </div>
     </div>
   </div>
+  <div id="newPlanBackdrop" class="confirm-backdrop" hidden>
+    <div class="confirm-dialog wide" role="dialog" aria-modal="true" aria-labelledby="newPlanTitle">
+      <h2 id="newPlanTitle">New Plan</h2>
+      <p>Import JSON or save the editor as the next input/splan_{number}.json file.</p>
+      <div class="modal-grid">
+        <div class="modal-field">
+          <label for="newPlanFile">Import JSON</label>
+          <input id="newPlanFile" type="file" accept="application/json,.json">
+          <div id="newPlanNote" class="modal-note">Next plan name is assigned automatically.</div>
+        </div>
+        <div class="modal-field">
+          <label for="newPlanEditor">Editor</label>
+          <textarea id="newPlanEditor" class="modal-editor" spellcheck="false"></textarea>
+        </div>
+      </div>
+      <div class="confirm-actions">
+        <button id="newPlanCancel">Cancel</button>
+        <button id="newPlanSave" class="primary" disabled>Save New Plan</button>
+      </div>
+    </div>
+  </div>
+  <div id="batchBackdrop" class="confirm-backdrop" hidden>
+    <div class="confirm-dialog batch-dialog" role="dialog" aria-modal="true" aria-labelledby="batchTitle">
+      <div class="section-head">
+        <h2 id="batchTitle">Batch Workflow</h2>
+        <button id="batchClose" class="small">Close</button>
+      </div>
+      <div class="batch-actions">
+        <button id="batchRefresh">Refresh Plans</button>
+        <button id="batchImages" class="primary">Generate Batch Images</button>
+        <button id="batchAudio">Generate Audio Queue</button>
+        <button id="batchTimeline">Build Timeline Queue</button>
+        <button id="batchVideo">Render Video Queue</button>
+      </div>
+      <div id="batchList" class="batch-list"></div>
+      <div class="field-note" id="batchNote">Select saved input plans, then run each stage.</div>
+      <details>
+        <summary>Batch logs</summary>
+        <pre id="batchLogs"></pre>
+      </details>
+    </div>
+  </div>
   <script>
     const $ = id => document.getElementById(id);
     let currentJob = null, poll = null, selectedFile = null, activeOutputKind = null;
     let allOutputFiles = [];
     let planIsValid = false;
     let validationTimer = null;
+    let newPlanCheckTimer = null;
+    let batchWorkflowId = null, batchJobId = null, batchPoll = null;
+    let batchPlans = [];
     let runBusy = false;
     let confirmResolve = null;
     const outputKinds = ['audio', 'video', 'text', 'image'];
@@ -831,21 +1199,33 @@ HTML = r"""<!doctype html>
       return data;
     }
     async function importSelectedPlanFile() {
-      const file = $('importFile').files[0];
+      const file = $('newPlanFile').files[0];
       if (!file) return;
       try {
         const content = await file.text();
-        if (!(await validatePlanContent(content))) {
-          $('importFile').value = '';
-          return;
-        }
-        $('editor').value = content;
-        updatePlanStats();
-        $('planState').textContent = 'Imported';
-        $('planState').className = 'pill done';
-        msg('Imported values from ' + file.name + '. Target remains ' + $('plan').value + '.', 'ok');
-        $('importFile').value = '';
+        $('newPlanEditor').value = content;
+        await checkNewPlanContent('Imported ' + file.name + '. ');
+        $('newPlanFile').value = '';
       } catch (e) { msg(e.message, 'err'); }
+    }
+    async function checkNewPlanContent(prefix='') {
+      const content = $('newPlanEditor').value;
+      $('newPlanSave').disabled = true;
+      if (!content.trim()) { $('newPlanNote').textContent = 'Choose a JSON file or paste plan JSON.'; return false; }
+      try {
+        const result = await api('/api/plans/check-new', {method:'POST', body:JSON.stringify({content})});
+        $('newPlanSave').disabled = !result.ok;
+        $('newPlanNote').textContent = result.ok ? prefix + 'Ready to save as ' + result.path + '.' : result.error;
+        return result.ok;
+      } catch (e) {
+        $('newPlanNote').textContent = e.message;
+        $('newPlanSave').disabled = true;
+        return false;
+      }
+    }
+    function scheduleNewPlanCheck() {
+      clearTimeout(newPlanCheckTimer);
+      newPlanCheckTimer = setTimeout(() => checkNewPlanContent(), 300);
     }
     function setActionsDisabled(disabled) {
       runBusy = disabled;
@@ -861,10 +1241,25 @@ HTML = r"""<!doctype html>
     $('confirmOk').onclick = () => closeConfirm(true);
     $('confirmCancel').onclick = () => closeConfirm(false);
     $('confirmBackdrop').onclick = event => { if (event.target === $('confirmBackdrop')) closeConfirm(false); };
-    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('confirmBackdrop').hidden) closeConfirm(false); });
-    $('plan').addEventListener('input', () => { clearRunOverwritePrompt(); clearTimeout(validationTimer); setPlanValidity(false); syncDefaults(); $('planState').textContent = 'Target changed'; $('planState').className = 'pill running'; msg('Open or validate the target plan before running.', 'ok'); });
-    $('importValues').onclick = () => $('importFile').click();
-    $('importFile').onchange = importSelectedPlanFile;
+    $('newPlanCancel').onclick = () => closeNewPlanModal();
+    $('batchWorkflow').onclick = () => openBatchModal();
+    $('batchClose').onclick = () => closeBatchModal();
+    $('batchRefresh').onclick = () => refreshBatchPlans().catch(e => { $('batchNote').textContent = e.message; });
+    $('batchImages').onclick = () => runBatchStep('images').catch(e => { $('batchNote').textContent = e.message; });
+    $('batchAudio').onclick = () => runBatchStep('audio').catch(e => { $('batchNote').textContent = e.message; });
+    $('batchTimeline').onclick = () => runBatchStep('timeline').catch(e => { $('batchNote').textContent = e.message; });
+    $('batchVideo').onclick = () => runBatchStep('video').catch(e => { $('batchNote').textContent = e.message; });
+    $('newPlanBackdrop').onclick = event => { if (event.target === $('newPlanBackdrop')) closeNewPlanModal(); };
+    $('batchBackdrop').onclick = event => { if (event.target === $('batchBackdrop')) closeBatchModal(); };
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !$('confirmBackdrop').hidden) closeConfirm(false);
+      if (event.key === 'Escape' && !$('newPlanBackdrop').hidden) closeNewPlanModal();
+      if (event.key === 'Escape' && !$('batchBackdrop').hidden) closeBatchModal();
+    });
+    $('plan').addEventListener('change', () => { clearRunOverwritePrompt(); clearTimeout(validationTimer); setPlanValidity(false); syncDefaults(); $('planState').textContent = 'Plan selected'; $('planState').className = 'pill running'; msg('Open the selected input plan before running.', 'ok'); });
+    $('newPlan').onclick = () => openNewPlanModal();
+    $('newPlanFile').onchange = importSelectedPlanFile;
+    $('newPlanEditor').addEventListener('input', scheduleNewPlanCheck);
     $('editor').addEventListener('input', () => { clearOverwritePrompt(); clearRunOverwritePrompt(); setPlanValidity(false); updatePlanStats(); $('planState').textContent = 'Edited'; $('planState').className = 'pill running'; schedulePlanValidation(); });
     async function api(path, options={}) {
       const res = await fetch(path, {headers:{'content-type':'application/json'}, ...options});
@@ -872,6 +1267,99 @@ HTML = r"""<!doctype html>
       const data = type.includes('application/json') ? await res.json() : await res.text();
       if (!res.ok) throw new Error(data.error || data.detail || res.statusText);
       return data;
+    }
+    function selectedBatchPlans() {
+      return [...document.querySelectorAll('[data-batch-plan]:checked')].map(item => item.value);
+    }
+    function batchStatus(value) {
+      return '<span class="batch-status ' + escapeHTML(value || 'idle') + '">' + escapeHTML(value || 'idle') + '</span>';
+    }
+    function renderBatchRows(workflow=null) {
+      clear($('batchList'));
+      const plans = workflow ? workflow.selected_plans.map(path => ({path})) : batchPlans;
+      if (!plans.length) {
+        $('batchList').innerHTML = '<div class="empty"><div><strong>No saved plans</strong><div>Create or import plans first.</div></div></div>';
+        return;
+      }
+      for (const file of plans) {
+        const path = file.path;
+        const row = document.createElement('div');
+        row.className = 'batch-row';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = path;
+        checkbox.dataset.batchPlan = '1';
+        checkbox.checked = !!workflow;
+        checkbox.disabled = !!workflow;
+        row.appendChild(checkbox);
+        row.appendChild(textEl('div', 'batch-plan', path));
+        const status = workflow && workflow.plans[path] ? workflow.plans[path] : null;
+        row.insertAdjacentHTML('beforeend', batchStatus(status && status.images.status));
+        row.insertAdjacentHTML('beforeend', batchStatus(status && status.audio.status));
+        row.insertAdjacentHTML('beforeend', batchStatus(status && status.timeline.status));
+        row.insertAdjacentHTML('beforeend', batchStatus(status && status.video.status));
+        const open = document.createElement('button');
+        open.className = 'small primary';
+        open.textContent = 'Outputs';
+        open.onclick = () => { $('outputPlan').value = path; refreshOutputs(path); closeBatchModal(); };
+        row.appendChild(open);
+        $('batchList').appendChild(row);
+      }
+    }
+    async function refreshBatchPlans() {
+      const data = await api('/api/batch-workflows/plans');
+      batchPlans = data.files || [];
+      batchWorkflowId = null;
+      batchJobId = null;
+      $('batchNote').textContent = 'Select saved input plans, then run each stage.';
+      $('batchLogs').textContent = '';
+      renderBatchRows();
+    }
+    async function ensureBatchWorkflow() {
+      if (batchWorkflowId) return batchWorkflowId;
+      const plans = selectedBatchPlans();
+      if (!plans.length) throw new Error('Select at least one plan.');
+      const workflow = await api('/api/batch-workflows', {method:'POST', body:JSON.stringify({plans})});
+      batchWorkflowId = workflow.id;
+      renderBatchRows(workflow);
+      return batchWorkflowId;
+    }
+    async function refreshBatchWorkflow() {
+      if (!batchWorkflowId) return;
+      const workflow = await api('/api/batch-workflows/' + batchWorkflowId);
+      renderBatchRows(workflow);
+      $('batchLogs').textContent = (workflow.logs || []).join('\n');
+      $('batchLogs').scrollTop = $('batchLogs').scrollHeight;
+    }
+    async function runBatchStep(step) {
+      const id = await ensureBatchWorkflow();
+      const path = step === 'images' ? '/api/batch-workflows/' + id + '/images' : '/api/batch-workflows/' + id + '/' + step;
+      const body = step === 'images' ? JSON.stringify({generate_thumbnail:$('thumbnail').checked}) : '{}';
+      const job = await api(path, {method:'POST', body});
+      batchJobId = job.id;
+      $('batchNote').textContent = 'Running ' + step + '.';
+      clearInterval(batchPoll);
+      batchPoll = setInterval(tickBatch, 1000);
+      await refreshBatchWorkflow();
+    }
+    async function tickBatch() {
+      if (!batchJobId) return;
+      const job = await api('/api/jobs/' + batchJobId);
+      await refreshBatchWorkflow();
+      $('batchLogs').textContent = (job.logs || []).join('\n');
+      $('batchLogs').scrollTop = $('batchLogs').scrollHeight;
+      if (['done','failed'].includes(job.status)) {
+        clearInterval(batchPoll);
+        $('batchNote').textContent = 'Batch workflow job ' + job.status + '.';
+        refreshOutputPlans();
+      }
+    }
+    function openBatchModal() {
+      $('batchBackdrop').hidden = false;
+      refreshBatchPlans().catch(e => { $('batchNote').textContent = e.message; });
+    }
+    function closeBatchModal() {
+      $('batchBackdrop').hidden = true;
     }
     $('load').onclick = async () => {
       try { const data = await loadPlanIntoEditor($('plan').value, 'Loaded'); if (data) { if (!data.missing) msg('Loaded ' + data.path, 'ok'); refreshOutputPlans(); } }
@@ -881,18 +1369,50 @@ HTML = r"""<!doctype html>
       try { await validatePlanContent($('editor').value); }
       catch (e) { setPlanValidity(false); $('planState').textContent = 'Invalid'; $('planState').className = 'pill failed'; msg(e.message, 'err'); }
     };
-    async function savePlan(overwrite=false) {
-      const data = await api('/api/save', {method:'POST', body:JSON.stringify({path:$('plan').value, content:$('editor').value, overwrite})});
-      if (data.exists) {
-        if (!(await confirmPlanOverwrite(data))) { $('planState').textContent = 'Not saved'; $('planState').className = 'pill running'; msg('Save stopped. Existing plan was not overwritten.', 'ok'); return; }
-        return savePlan(true);
-      }
+    function openNewPlanModal() {
+      $('newPlanNote').textContent = 'Next plan name is assigned automatically.';
+      $('newPlanFile').value = '';
+      $('newPlanEditor').value = $('editor').value;
+      $('newPlanSave').disabled = true;
+      $('newPlanBackdrop').hidden = false;
+      checkNewPlanContent();
+      $('newPlanFile').focus();
+    }
+    function closeNewPlanModal() {
+      $('newPlanBackdrop').hidden = true;
+    }
+    async function saveNewPlan() {
+      const content = $('newPlanEditor').value;
+      if (!(await checkNewPlanContent())) return;
+      const data = await api('/api/plans/new', {method:'POST', body:JSON.stringify({content})});
+      closeNewPlanModal();
       clearOverwritePrompt();
+      await refreshPlans(data.path);
+      $('plan').value = data.path;
+      $('editor').value = content;
+      updatePlanStats();
+      syncDefaults();
       $('planState').textContent = 'Saved'; $('planState').className = 'pill done'; msg('Saved ' + data.path, 'ok'); refreshOutputPlans();
+    }
+    $('newPlanSave').onclick = async () => {
+      try { await saveNewPlan(); }
+      catch (e) { $('newPlanNote').textContent = e.message; }
+    };
+    async function updateExistingPlan() {
+      const confirmed = await askConfirm(
+        'Update existing plan?',
+        'This will overwrite <strong>' + escapeHTML($('plan').value) + '</strong>. Plans are crucial, so confirm before replacing it.',
+        'Update Plan',
+        true
+      );
+      if (!confirmed) { $('planState').textContent = 'Not saved'; $('planState').className = 'pill running'; msg('Update stopped. Existing plan was not overwritten.', 'ok'); return; }
+      const data = await api('/api/save', {method:'POST', body:JSON.stringify({path:$('plan').value, content:$('editor').value, overwrite:true})});
+      clearOverwritePrompt();
+      $('planState').textContent = 'Saved'; $('planState').className = 'pill done'; msg('Updated ' + data.path, 'ok'); refreshOutputPlans();
     }
     $('save').onclick = async () => {
       try {
-        await savePlan(false);
+        await updateExistingPlan();
       }
       catch (e) { msg(e.message, 'err'); }
     };
@@ -1012,6 +1532,25 @@ HTML = r"""<!doctype html>
         refreshOutputs($('outputPlan').value);
       } catch (e) { outMsg(e.message, 'err'); }
     }
+    async function refreshPlans(selectedPath = $('plan').value) {
+      const data = await api('/api/plans');
+      clear($('plan'));
+      for (const file of data.files || []) {
+        const option = document.createElement('option');
+        option.value = file.path;
+        option.textContent = file.path;
+        $('plan').appendChild(option);
+      }
+      if (!$('plan').options.length) {
+        const option = document.createElement('option');
+        option.value = 'input/splan_0.json';
+        option.textContent = 'No saved input plans';
+        $('plan').appendChild(option);
+      }
+      const active = [...$('plan').options].find(option => option.value === selectedPath);
+      $('plan').value = active ? selectedPath : $('plan').options[0].value;
+      syncDefaults();
+    }
     async function refreshOutputs(planPath = $('outputPlan').value || $('plan').value) {
       try {
         syncDefaults();
@@ -1067,7 +1606,7 @@ HTML = r"""<!doctype html>
         outMsg(data.ok ? 'Revealed ' + data.path : data.error, data.ok ? 'ok' : 'err');
       } catch (e) { outMsg(e.message, 'err'); }
     };
-    syncDefaults(); renderSteps(idleSteps); updatePlanStats(); updateRunActionState(); refreshOutputPlans();
+    syncDefaults(); renderSteps(idleSteps); updatePlanStats(); updateRunActionState(); refreshPlans(); refreshOutputPlans();
   </script>
 </body>
 </html>"""
@@ -1077,6 +1616,7 @@ def create_app(project_root: Path | None = None, jobs: JobRegistry | None = None
     app = FastAPI()
     app.state.project_root = (project_root or Path.cwd()).resolve()
     app.state.jobs = jobs or JobRegistry()
+    app.state.batch_workflows = BatchWorkflowRegistry(app.state.project_root)
 
     @app.middleware("http")
     async def local_only(request: Request, call_next: Callable[[Request], Any]) -> Response:
@@ -1099,7 +1639,7 @@ def create_app(project_root: Path | None = None, jobs: JobRegistry | None = None
 
     @app.get("/api/load")
     def api_load(path: str) -> dict[str, Any]:
-        return load_plan_file(app.state.project_root, path)
+        return load_existing_plan_file(app.state.project_root, path)
 
     @app.get("/api/output")
     def api_output(plan: str) -> dict[str, Any]:
@@ -1126,17 +1666,73 @@ def create_app(project_root: Path | None = None, jobs: JobRegistry | None = None
     def api_job(job_id: str) -> dict[str, Any]:
         return app.state.jobs.get(job_id)
 
+    @app.post("/api/batch-workflows")
+    async def api_create_batch_workflow(request: Request) -> dict[str, Any]:
+        payload = await request.json()
+        return app.state.batch_workflows.create(list(payload.get("plans") or []))
+
+    @app.get("/api/batch-workflows/plans")
+    def api_batch_workflow_plans() -> dict[str, Any]:
+        return list_unprocessed_plan_files(app.state.project_root)
+
+    @app.get("/api/batch-workflows/{workflow_id}")
+    def api_batch_workflow(workflow_id: str) -> dict[str, Any]:
+        return app.state.batch_workflows.get(workflow_id)
+
+    @app.post("/api/batch-workflows/{workflow_id}/images")
+    async def api_batch_workflow_images(workflow_id: str, request: Request) -> dict[str, Any]:
+        payload = await request.json()
+        runner = _run_batch_images_workflow(
+            app.state.project_root,
+            app.state.batch_workflows,
+            workflow_id,
+            generate_thumbnail=bool(payload.get("generate_thumbnail")),
+        )
+        return app.state.jobs.start(
+            "batch-workflow-images",
+            runner,
+            steps=[_step("images", "queued", "Batch workflow images"), _step("outputs", "queued")],
+            artifacts={"workflow_id": workflow_id},
+        )
+
+    @app.post("/api/batch-workflows/{workflow_id}/{step}")
+    def api_batch_workflow_step(workflow_id: str, step: str) -> dict[str, Any]:
+        if step not in {"audio", "timeline", "video"}:
+            raise HTTPException(status_code=400, detail=f"Unsupported batch workflow step: {step}")
+        runner = _run_batch_plan_queue(app.state.project_root, app.state.batch_workflows, workflow_id, step)
+        return app.state.jobs.start(
+            f"batch-workflow-{step}",
+            runner,
+            steps=[_step("audio" if step == "audio" else "timeline" if step == "timeline" else "render", "queued"), _step("outputs", "queued")],
+            artifacts={"workflow_id": workflow_id},
+        )
+
     @app.post("/api/validate")
     async def api_validate(request: Request) -> dict[str, Any]:
         payload = await request.json()
         return validate_plan_content(app.state.project_root, payload.get("path", ""), payload.get("content", ""))
 
+    @app.post("/api/plans/check-new")
+    async def api_check_new_plan(request: Request) -> JSONResponse:
+        payload = await request.json()
+        result = check_new_plan_content(app.state.project_root, payload.get("content", ""))
+        return JSONResponse(result, status_code=200)
+
     @app.post("/api/save")
     async def api_save(request: Request) -> JSONResponse:
         payload = await request.json()
+        path = resolve_project_path(app.state.project_root, payload.get("path", ""))
+        if not path.exists():
+            return JSONResponse({"ok": False, "error": "New plans must be created with automatic splan numbering."}, status_code=400)
         result = save_plan_file(app.state.project_root, payload.get("path", ""), payload.get("content", ""), bool(payload.get("overwrite")))
         if result.get("exists"):
             return JSONResponse(result, status_code=200)
+        return JSONResponse(result, status_code=200 if result.get("ok") else 400)
+
+    @app.post("/api/plans/new")
+    async def api_new_plan(request: Request) -> JSONResponse:
+        payload = await request.json()
+        result = save_new_plan_file(app.state.project_root, payload.get("content", ""))
         return JSONResponse(result, status_code=200 if result.get("ok") else 400)
 
     @app.post("/api/jobs")
