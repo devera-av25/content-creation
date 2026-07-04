@@ -882,6 +882,23 @@ class StorybeatCoreTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "multiple alternative visual targets: 'A phone, a snack, or a video'"):
             validate_plan(plan)
 
+    def test_validate_plan_allows_compound_visual_beat_prompts(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "A phone, a snack, or a video on one desk with no text."
+        )
+
+        validate_plan(plan)
+
+    def test_validate_plan_allows_empty_text_with_forbid_policy(self):
+        plan = self._minimal_valid_plan_with_prompt(
+            "Vertical 9:16 portrait scene. Close-up of the same dog looking up with calm attentive eyes. "
+            "No text. No labels. No logos. No watermarks."
+        )
+        plan["visual_beats"][0]["text_policy"] = "forbid"
+        plan["visual_beats"][0]["text"] = ""
+
+        validate_plan(plan)
+
     def test_validate_plan_allows_short_exclusion_phrases(self):
         plan = {
             "schema_version": "5.1",

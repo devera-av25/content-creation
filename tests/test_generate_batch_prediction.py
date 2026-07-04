@@ -1,13 +1,120 @@
 import json
 import unittest
 import tempfile
+import base64
 from pathlib import Path
 
 import generate_batch_prediction as batch
+from storybeat.images import download_and_extract_multi_plan, prefix_batch_jsonl_keys
+from storybeat.manifest import default_assets_manifest
 from storybeat.references import MASCOT_REFERENCE_IMAGES
 
 
 class BatchPredictionSchemaTest(unittest.TestCase):
+    def test_prefix_batch_jsonl_keys_avoids_cross_plan_collisions(self):
+        lines = [
+            json.dumps({"key": "beat_001", "request": {"contents": []}}),
+            json.dumps({"key": "thumbnail", "request": {"contents": []}}),
+        ]
+
+        prefixed = prefix_batch_jsonl_keys("splan_0", lines)
+
+        self.assertEqual(json.loads(prefixed[0])["key"], "splan_0::beat_001")
+        self.assertEqual(json.loads(prefixed[1])["key"], "splan_0::thumbnail")
+
+    def test_download_and_extract_multi_plan_routes_outputs_by_prefixed_key(self):
+        class Blob:
+            name = "batch-results/predictions.jsonl"
+
+            def download_as_text(self):
+                image_b64 = base64.b64encode(b"image").decode("ascii")
+                return "\n".join(
+                    [
+                        json.dumps(
+                            {
+                                "key": "splan_0::beat_001",
+                                "response": {
+                                    "candidates": [
+                                        {
+                                            "content": {
+                                                "parts": [
+                                                    {
+                                                        "inlineData": {
+                                                            "mimeType": "image/png",
+                                                            "data": image_b64,
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                },
+                            }
+                        ),
+                        json.dumps(
+                            {
+                                "key": "splan_1::beat_001",
+                                "response": {
+                                    "candidates": [
+                                        {
+                                            "content": {
+                                                "parts": [
+                                                    {
+                                                        "inlineData": {
+                                                            "mimeType": "image/png",
+                                                            "data": image_b64,
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                },
+                            }
+                        ),
+                    ]
+                )
+
+        class Bucket:
+            name = "bucket"
+
+            def list_blobs(self, prefix):
+                return [Blob()]
+
+        class Job:
+            resource_name = "job"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plan = {
+                "video": {"fps": 30},
+                "visual_beats": [{"beat_id": "beat_001", "minimum_duration_frames": 10}],
+            }
+            manifests = {"splan_0": default_assets_manifest(), "splan_1": default_assets_manifest()}
+
+            counts = download_and_extract_multi_plan(
+                Bucket(),
+                Job(),
+                {
+                    "splan_0": {
+                        "plan": plan,
+                        "output_dir": root / "output" / "splan_0" / "images",
+                        "manifest": manifests["splan_0"],
+                        "generate_thumbnail": False,
+                    },
+                    "splan_1": {
+                        "plan": plan,
+                        "output_dir": root / "output" / "splan_1" / "images",
+                        "manifest": manifests["splan_1"],
+                        "generate_thumbnail": False,
+                    },
+                },
+            )
+
+            self.assertEqual(counts, {"splan_0": 1, "splan_1": 1})
+            self.assertTrue((root / "output" / "splan_0" / "images" / "beat_001_00.00.png").is_file())
+            self.assertTrue((root / "output" / "splan_1" / "images" / "beat_001_00.00.png").is_file())
+
     def test_build_jsonl_lines_wraps_generate_content_request(self):
         plan = {
             "video": {

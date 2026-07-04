@@ -575,6 +575,14 @@ def build_jsonl_lines(
     return beat_ids, lines
 
 
+def prefix_batch_jsonl_keys(plan_id: str, lines: list[str]) -> list[str]:
+    prefixed = []
+    for line in lines:
+        row = json.loads(line)
+        row["key"] = f"{plan_id}::{row.get('key', '')}"
+        prefixed.append(json.dumps(row, ensure_ascii=False))
+    return prefixed
+
 def submit_batch_job(config: dict[str, Any], jsonl_gcs_uri: str) -> Any:
     _lazy_imports()
     model_name = f"publishers/google/models/{config['model_id']}"
@@ -697,6 +705,100 @@ def _prediction_prefixes_for_job(job: Any, bucket_name: str) -> list[str]:
         prefixes.append(fallback_prefix)
     return prefixes
 
+
+def _beat_timestamps(plan: dict[str, Any], generate_thumbnail: bool) -> dict[str, int]:
+    cursor_frames = 0
+    timestamps: dict[str, int] = {}
+    for beat in plan["visual_beats"]:
+        timestamps[beat["beat_id"]] = cursor_frames
+        cursor_frames += beat.get("minimum_duration_frames", 30)
+    if generate_thumbnail and plan["video"].get("thumbnail_prompt"):
+        timestamps["thumbnail"] = cursor_frames
+    return timestamps
+
+def download_and_extract_multi_plan(
+    bucket: Any,
+    job: Any,
+    plan_entries: dict[str, dict[str, Any]],
+) -> dict[str, int]:
+    prediction_files = []
+    scanned_blobs = []
+    for prefix in _prediction_prefixes_for_job(job, bucket.name):
+        blobs = list(bucket.list_blobs(prefix=prefix))
+        scanned_blobs.extend(blobs)
+        prediction_files = [b for b in blobs if b.name.endswith("predictions.jsonl")]
+        if not prediction_files:
+            prediction_files = [b for b in blobs if b.name.endswith(".jsonl")]
+        if prediction_files:
+            break
+
+    if not prediction_files:
+        print(f"No prediction .jsonl files found for job {job.resource_name}")
+        for blob in scanned_blobs[:20]:
+            print(f"  {blob.name}")
+        raise SystemExit("Could not locate batch prediction output. Check the job status.")
+
+    contexts: dict[str, dict[str, Any]] = {}
+    for plan_id, entry in plan_entries.items():
+        output_dir = entry["output_dir"]
+        output_dir.mkdir(parents=True, exist_ok=True)
+        contexts[plan_id] = {
+            **entry,
+            "fps": entry["plan"]["video"].get("fps", 30),
+            "beat_timestamps": _beat_timestamps(entry["plan"], entry["generate_thumbnail"]),
+        }
+    counts = {plan_id: 0 for plan_id in plan_entries}
+
+    for pred_blob in prediction_files:
+        print(f"Downloading results from gs://{bucket.name}/{pred_blob.name} ...")
+        content = pred_blob.download_as_text()
+        for index, line in enumerate(content.strip().split("\n")):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                print(f"  [{index}] unparseable line, skipping")
+                continue
+
+            row_id = row.get("key", "")
+            if "::" not in row_id:
+                print(f"  [{index}] missing plan prefix, skipping")
+                continue
+            plan_id, beat_id = row_id.split("::", 1)
+            if plan_id not in contexts:
+                print(f"  [{index}] unknown plan prefix {plan_id}, skipping")
+                continue
+
+            result = _extract_image_from_row(row)
+            if result is None:
+                print(f"  [{index}] {row_id}: no image data in row")
+                continue
+            _entry_id, mime, data_b64 = result
+            context = contexts[plan_id]
+            beat_timestamps = context["beat_timestamps"]
+            if beat_id not in beat_timestamps:
+                print(f"  [{index}] {row_id}: unknown beat id, skipping")
+                continue
+            try:
+                image_bytes = base64.b64decode(data_b64)
+            except Exception as exc:
+                print(f"  [{index}] {row_id}: failed to decode base64: {exc}")
+                continue
+
+            extension = mimetypes.guess_extension(mime) or ".png"
+            output_path = context["output_dir"] / compute_timestamped_filename(
+                beat_id, beat_timestamps.get(beat_id, 0), context["fps"], extension
+            )
+            output_path.write_bytes(image_bytes)
+            print(f"  [{index}] Saved: {output_path}")
+            if beat_id == "thumbnail":
+                context["manifest"]["thumbnail_asset"] = {"file_path": str(output_path)}
+            else:
+                set_image_asset(context["manifest"], beat_id, str(output_path))
+            counts[plan_id] += 1
+
+    return counts
 
 def download_and_extract(
     bucket: Any,

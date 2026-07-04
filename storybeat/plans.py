@@ -259,7 +259,6 @@ def validate_plan(plan: dict[str, Any], path: Path | None = None) -> None:
                 prompt=prompt,
                 field_name=f"Visual beat {beat['beat_id']}",
             )
-            _reject_compound_visual_prompt(prompt, f"Visual beat {beat['beat_id']} prompt")
             if policy == "forbid":
                 _reject_risky_visual_prompt(prompt, f"Visual beat {beat['beat_id']} prompt")
         except SystemExit as exc:
